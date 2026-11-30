@@ -8,7 +8,9 @@
  *   lawmj_scores_v1  → 허브 점수판.  주문으로 푼 묶음의 결과.
  *
  * 문항이 암기장의 어느 줄인지는 data/br_<모듈>.json 이 안다(Core_Notes/tools/build_bridge.js 가 만든다).
- * 표에 없는 문항은 돌아갈 줄이 없다 — 그때는 아무것도 하지 않는다.
+ * 표의 값은 "과목번호|단원|블록id". 블록 id 가 비어 있으면 줄은 못 찾았고 단원만 아는 문항이다 —
+ * 그때는 { s, u, q:문항 } 으로 보내고, 암기장은 그 단원 제목에 「선택형 오답 N」을 띄운다.
+ * 표에 아예 없는 문항은 돌아갈 곳이 없다 — 그때는 아무것도 하지 않는다.
  */
 (function () {
   var INBOX = 'lawmj_inbox_v1', ORDER = 'lawmj_order_v1', SCORES = 'lawmj_scores_v1';
@@ -47,7 +49,10 @@
   function push(rows) {
     if (!rows.length) return;
     var a = get(INBOX, []);
-    rows.forEach(function (x) { if (!a.some(function (y) { return y.b === x.b; })) a.push(x); });
+    // 줄(b)은 같은 줄을 두 번 안 넣는다. 단원만 아는 오답(b 없음)은 같은 문항·같은 단원이면 한 번.
+    rows.forEach(function (x) {
+      if (!a.some(function (y) { return x.b ? y.b === x.b : (!y.b && y.q === x.q && y.u === x.u); })) a.push(x);
+    });
     set(INBOX, a.slice(-400));
   }
 
@@ -64,8 +69,11 @@
         return loadIdx().then(function (ix) {
           push(refs.map(function (r) {
             var p = r.split('|');
-            return { s: ix.subs[+p[0]], u: p[1], b: p[2], f: '선택형', t: Date.now() };
-          }).filter(function (x) { return x.s && x.u && x.b; }));
+            // 블록 id 자리가 비었으면 「줄은 못 찾았고 단원만 안다」 — 암기장이 그 단원 제목에 오답 수를 띄운다.
+            var row = { s: ix.subs[+p[0]], u: p[1], f: '선택형', t: Date.now() };
+            if (p[2]) row.b = p[2]; else row.q = mod.replace(/5지$/, '') + '|' + id;
+            return row;
+          }).filter(function (x) { return x.s && x.u && (x.b || x.q); }));
         });
       });
     },

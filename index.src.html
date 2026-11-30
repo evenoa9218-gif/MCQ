@@ -630,7 +630,7 @@ const EXAM_YEAR_각론 = {
   "106":"21.10모-32","107":"19.10모-29","108":"14변시-19",
 };
 </script>
-<script src="bridge.js?v=1"></script>
+<script src="bridge.js?v=2"></script>
 <script type="text/babel" data-presets="react">
 const { useState, useEffect, useRef } = React;
 
@@ -2508,7 +2508,7 @@ function App() {
     if (answered !== null) return;
     const cur = queue[qidx];
     const correct = cur.choices ? mcOK(cur, choice) : choice === cur.answer;
-    setUserAns(choice); setAnswered(correct ? "ok" : "er"); setShowExp(!!cur.choices);   // 5지선다는 해설을 바로 편다
+    setUserAns(choice); setAnswered(correct ? "ok" : "er"); setShowExp(!!cur.choices);   // 5지선다는 해설을 바로 편다
     // 틀린 문항이 암기장의 어느 줄인지 알면 그 줄을 「모름」으로 보낸다(bridge.js)
     if (!correct && window.Bridge) window.Bridge.miss(cur.brMod || activeModule, cur, choice);
     if (order && order.noSave) { if (correct) setSessCor(p=>p+1); else setSessErr(p=>p+1); return; }
@@ -2623,10 +2623,10 @@ function App() {
     if (!cur) return;
     // 오답 강제 처리
     setAnswered("er"); setUserAns(null); setShowExp(!!cur.choices);
-    setSessErr(p => p + 1);
+    setSessErr(p => p + 1);
     if (window.Bridge) window.Bridge.miss(cur.brMod || activeModule, cur, null);
     if (order && order.noSave) return;
-    const r = cfgRound;
+    const r = cfgRound;
     const np = {
       answered: new Set([...(progMap[r]?.answered||[]), cur.id]),
       correct:  new Set([...(progMap[r]?.correct ||[])]),
@@ -3683,7 +3683,7 @@ function App() {
               <div className="done-card">
                 <div className="done-icon">🏛</div>
                 <div className="done-title">완료!</div>
-                <div className="done-sub">{label}</div>
+                <div className="done-sub">{label}</div>
                 {order && <div className="done-sub">{order.set ? "주간 실전 세트 결과를 허브 점수판에 남겼습니다. " : ""}틀린 문항 가운데 암기장에 줄이 있는 것은 「모름」으로 표시됩니다.</div>}
                 <div className="done-stats">
                   <div className="ds c"><div className="ds-n">{sessCor}</div><div className="ds-l">정답</div></div>
