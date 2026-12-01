@@ -1009,25 +1009,38 @@ const lsGet = (k, fb) => {
 };
 let FIN_MODE = lsGet('fin_mode', 'mc') === 'ox' ? 'ox' : 'mc';
 let FIN_AXIS = lsGet('fin_axis', 'unit') === 'round' ? 'round' : 'unit';
-let 상법5지_RAW = [],
-  상법기말_RAW = [],
-  상법_회차 = [];
+/* 「상법 전체」(2026-12-02)는 기말대비와 같은 장치를 쓰고 범위만 넓다 — 변시 1~15회 + 모의 2013~2026.
+   두 모듈이 허브에 같이 떠서 문항 수를 동시에 묻기 때문에 데이터는 모듈마다 따로 든다.
+   푸는 방식·나누는 축(FIN_MODE/FIN_AXIS)은 두 모듈이 같이 쓴다. 기말대비는 기말 뒤 걷는다. */
+const FIN_MODS = {
+  "상법기말": {
+    five: [],
+    ox: [],
+    rounds: []
+  },
+  "상법전체": {
+    five: [],
+    ox: [],
+    rounds: []
+  }
+};
+const isFinMod = mid => Object.prototype.hasOwnProperty.call(FIN_MODS, mid);
 const FIN_CACHE = {};
-const FIN_RAW = () => FIN_MODE === 'mc' ? 상법5지_RAW : 상법기말_RAW;
-const FIN_DATA = () => {
-  const k = FIN_MODE + ':' + FIN_AXIS;
-  if (!FIN_CACHE[k]) FIN_CACHE[k] = FIN_RAW().map(q => ({
+const FIN_RAW = (mid, m = FIN_MODE) => m === 'mc' ? FIN_MODS[mid].five : FIN_MODS[mid].ox;
+const FIN_DATA = mid => {
+  const k = mid + ':' + FIN_MODE + ':' + FIN_AXIS;
+  if (!FIN_CACHE[k]) FIN_CACHE[k] = FIN_RAW(mid).map(q => ({
     ...q,
     topic: FIN_AXIS === 'unit' ? q.unit : q.round
   }));
   return FIN_CACHE[k];
 };
 // 단원축은 그 방식에 문항이 있는 단원만 보여 준다(빈 칸을 늘어놓지 않는다)
-const FIN_TOPICS = () => {
-  if (FIN_AXIS === 'round') return 상법_회차;
-  const k = 'topics:' + FIN_MODE;
+const FIN_TOPICS = mid => {
+  if (FIN_AXIS === 'round') return FIN_MODS[mid].rounds;
+  const k = mid + ':topics:' + FIN_MODE;
   if (!FIN_CACHE[k]) {
-    const has = new Set(FIN_RAW().map(q => q.unit));
+    const has = new Set(FIN_RAW(mid).map(q => q.unit));
     FIN_CACHE[k] = SANG_TOPICS_OX.filter(t => has.has(t.key));
   }
   return FIN_CACHE[k];
@@ -1107,10 +1120,11 @@ MODULE_LOADERS["상법"] = () => Promise.all([받기('상법.json'), 가져오�
     star: false
   }));
 });
-MODULE_LOADERS["상법기말"] = () => Promise.all([받기('상법5지.json', 5), 받기('상법기말OX.json', 5), 가져오기('상법회차.json', [])]).then(([five, fin, rounds]) => {
-  상법_회차 = rounds;
+const finLoader = (mid, f5, fox, fround, v) => () => Promise.all([받기(f5, v), 받기(fox, v), 가져오기(fround, [])]).then(([five, fin, rounds]) => {
+  const S = FIN_MODS[mid];
+  S.rounds = rounds;
   // 5지선다: [id, 문제, 정답, 해설, 회차, 선지, 단원] / OX: [id, 지문, 정오, 해설, 회차, 단원]
-  상법5지_RAW = five.map(([id, q, a, e, t, ch, u]) => normalizeStar({
+  S.five = five.map(([id, q, a, e, t, ch, u]) => normalizeStar({
     id,
     question: q,
     answer: a,
@@ -1121,7 +1135,7 @@ MODULE_LOADERS["상법기말"] = () => Promise.all([받기('상법5지.json', 5)
     star: false,
     choices: ch
   }));
-  상법기말_RAW = fin.map(([id, q, a, e, t, u]) => normalizeStar({
+  S.ox = fin.map(([id, q, a, e, t, u]) => normalizeStar({
     id,
     question: q,
     answer: a,
@@ -1131,9 +1145,11 @@ MODULE_LOADERS["상법기말"] = () => Promise.all([받기('상법5지.json', 5)
     topic: t,
     star: false
   }));
-  for (const k in FIN_CACHE) delete FIN_CACHE[k];
-  return FIN_DATA();
+  for (const k in FIN_CACHE) if (k.startsWith(mid + ':')) delete FIN_CACHE[k];
+  return FIN_DATA(mid);
 });
+MODULE_LOADERS["상법기말"] = finLoader("상법기말", '상법5지.json', '상법기말OX.json', '상법회차.json', 5);
+MODULE_LOADERS["상법전체"] = finLoader("상법전체", '상법전체5지.json', '상법전체OX.json', '상법전체회차.json', 1);
 let 민사모의26_DATA = [];
 MODULE_BUILDERS["민사모의26"] = rows => 민사모의26_DATA = rows.map(([id, q, a, e, t, ch, u]) => ({
   id,
@@ -1548,19 +1564,35 @@ const MODULE_REGISTRY = [{
     return FIN_MODE === 'mc' ? '5지선다 · 변시 1~15회 + 모의 24~26' : 'OX · 기말범위 지문 그대로';
   },
   get count() {
-    return FIN_DATA().length || (FIN_MODE === 'mc' ? 469 : 2276);
+    return FIN_DATA("상법기말").length || (FIN_MODE === 'mc' ? 469 : 2276);
   },
   get topics() {
-    return FIN_TOPICS();
+    return FIN_TOPICS("상법기말");
   },
-  getData: () => FIN_DATA()
+  getData: () => FIN_DATA("상법기말")
+}, {
+  id: "상법전체",
+  label: "상법 전체",
+  icon: "📚",
+  status: "active",
+  color: "#8a6a2f",
+  get subtitle() {
+    return FIN_MODE === 'mc' ? '5지선다 · 변시 1~15회 + 모의 2013~2026' : 'OX · 변시·모의 기출 지문 전체';
+  },
+  get count() {
+    return FIN_DATA("상법전체").length || (FIN_MODE === 'mc' ? 1031 : 5051);
+  },
+  get topics() {
+    return FIN_TOPICS("상법전체");
+  },
+  getData: () => FIN_DATA("상법전체")
 },
 /* 법전협 모의 원본 문제지 그대로의 5지선다. 문항 = [id, 문제(제문§보기), 정답, 해설, 회차·과목, 선지, 과목].
    해설집이 없는 회차라 해설 글은 없고 선지·보기마다 정오만 붙어 있다(정답표 하나에서 다 나온다). */
 {
   id: "민사모의26",
   label: "26년 모의 5지선다",
-  subtitle: "법전협 6·8·10월 모의 · 민법·민사소송법 (상법은 「상법 기말대비」)",
+  subtitle: "법전협 6·8·10월 모의 · 민법·민사소송법 (상법은 「상법 전체」)",
   icon: "📝",
   count: 154,
   status: "active",
@@ -1654,7 +1686,7 @@ const ADMIN_ID = "Sol";
    회차별 모아풀기는 민법·민소를 한꺼번에 푸는 것이라 어느 과목에도 넣지 않고 따로 둔다.
    여기 안 적힌 모듈이 생기면 맨 끝 '기타' 줄에 모아 보여 준다 — 화면에서 조용히 사라지지 않게. */
 const HUB_GROUPS = (() => {
-  const plan = [["민법", ["채권총론", "채권각론", "민법총칙", "물권법"]], ["민사소송법", ["민사소송법"]], ["상법", ["상법", "상법기말"]], ["모아풀기", ["회차모아", "민사모의26"]]];
+  const plan = [["민법", ["채권총론", "채권각론", "민법총칙", "물권법"]], ["민사소송법", ["민사소송법"]], ["상법", ["상법", "상법전체", "상법기말"]], ["모아풀기", ["회차모아", "민사모의26"]]];
   const used = new Set(plan.flatMap(([, ids]) => ids));
   const byId = id => MODULE_REGISTRY.find(m => m.id === id);
   const groups = plan.map(([label, ids]) => ({
@@ -2990,7 +3022,7 @@ function App() {
       // 기말대비는 한 모듈에 5지선다·OX 진도가 같이 쌓인다 → 지금 방식 것만 센다.
       // (허브에서는 문항 데이터를 아직 안 받았으므로 id 모양으로 가른다: OX 는 '.①' 이 붙는다)
       let ansIds = p.answered || [];
-      if (mod.id === "상법기말") ansIds = ansIds.filter(id => String(id).includes('.') === (FIN_MODE === 'ox'));
+      if (isFinMod(mod.id)) ansIds = ansIds.filter(id => String(id).includes('.') === (FIN_MODE === 'ox'));
       if (mod.id === "상법") ansIds = ansIds.filter(id => !isFinId(id));
       const answered = ansIds.length;
       const total = mod.count || 0;
@@ -3141,7 +3173,7 @@ function App() {
   // 플랜 읽기. 기말대비는 방식(5지선다/OX)마다 플랜이 따로라 방식이 바뀌면 다시 읽는다.
   // Firebase 쓰기는 기다리지 않고 보내므로 방금 쓴 게 아직 안 올라갔을 수 있다 →
   // 기기 저장본과 견줘 **나중에 쓴 쪽**을 고른다.
-  const planSfx = activeModule === "상법기말" ? "_" + finMode : "";
+  const planSfx = isFinMod(activeModule) ? "_" + finMode : "";
   useEffect(() => {
     if (!uid || !activeModule) {
       setPlan(null);
@@ -3468,7 +3500,6 @@ function App() {
     setUserAns(choice);
     setAnswered(correct ? "ok" : "er");
     setShowExp(!!cur.choices); // 5지선다는 해설을 바로 편다
-
     // 틀린 문항이 암기장의 어느 줄인지 알면 그 줄을 「모름」으로 보낸다(bridge.js)
     if (!correct && window.Bridge) window.Bridge.miss(cur.brMod || activeModule, cur, choice);
     if (order && order.noSave) {
@@ -4416,7 +4447,7 @@ function App() {
     onClick: () => setCfgRound(r)
   }, r, "회독", wCnt(r) > 0 && /*#__PURE__*/React.createElement("span", {
     className: "wrong-badge"
-  }, "오답 ", wCnt(r)))))), activeModule === "상법기말" && /*#__PURE__*/React.createElement("div", {
+  }, "오답 ", wCnt(r)))))), isFinMod(activeModule) && /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
@@ -4428,7 +4459,7 @@ function App() {
     onClick: () => changeFinMode(m)
   }, lb, " ", /*#__PURE__*/React.createElement("span", {
     className: "cnt-badge"
-  }, m === "mc" ? 451 : 2188)))), /*#__PURE__*/React.createElement("div", {
+  }, FIN_RAW(activeModule, m).length)))), /*#__PURE__*/React.createElement("div", {
     className: "card-title",
     style: {
       marginTop: 14
@@ -4446,7 +4477,7 @@ function App() {
       marginTop: 8,
       lineHeight: 1.6
     }
-  }, "시험범위는 변시 1~15회와 법전협 모의 2024~2026입니다. 2026년 10월 모의는 정답표가 아직 없어 빠져 있습니다.", finMode === "mc" ? " 선택형 30문은 여기 문제에서 선지 순서만 바뀌어 나옵니다." : " OX 15문은 여기 지문에서 그대로 나옵니다. 5지선다의 선지·보기를 하나씩 떼어 놓은 것입니다.")), /*#__PURE__*/React.createElement("div", {
+  }, activeModule === "상법전체" ? "변시 1~15회와 법전협 모의 2013~2026년을 모두 담았습니다. 2015년 모의는 정답표를 구하는 중이라 빠져 있습니다. 〔보완〕이 붙은 해설은 책에 해설이 없는 지문에 따로 쓴 것입니다." : "시험범위는 변시 1~15회와 법전협 모의 2024~2026입니다.", activeModule === "상법전체" ? null : finMode === "mc" ? " 선택형 30문은 여기 문제에서 선지 순서만 바뀌어 나옵니다." : " OX 15문은 여기 지문에서 그대로 나옵니다. 5지선다의 선지·보기를 하나씩 떼어 놓은 것입니다.")), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title",
@@ -4556,7 +4587,7 @@ function App() {
         ...d,
         order: "topic"
       })
-    }, activeModule === "상법기말" ? finAxis === "unit" ? "단원순" : "회차순" : "주제순"), /*#__PURE__*/React.createElement("button", {
+    }, isFinMod(activeModule) ? finAxis === "unit" ? "단원순" : "회차순" : "주제순"), /*#__PURE__*/React.createElement("button", {
       className: `pill ${d.order === "shuffle" ? "act" : ""}`,
       onClick: () => setPlanEdit({
         ...d,
@@ -4633,7 +4664,7 @@ function App() {
         color: "var(--tx3)",
         marginBottom: 10
       }
-    }, "시험 ", mdLabel(plan.exam), " · ", plan.passes, "회독 · ", plan.order === "shuffle" ? "섞어서" : activeModule === "상법기말" ? finAxis === "unit" ? "단원순" : "회차순" : "주제순", plan.buffer > 0 && ` · 마무리 ${plan.buffer}일`), !allDone && !pc.over && /*#__PURE__*/React.createElement("div", {
+    }, "시험 ", mdLabel(plan.exam), " · ", plan.passes, "회독 · ", plan.order === "shuffle" ? "섞어서" : isFinMod(activeModule) ? finAxis === "unit" ? "단원순" : "회차순" : "주제순", plan.buffer > 0 && ` · 마무리 ${plan.buffer}일`), !allDone && !pc.over && /*#__PURE__*/React.createElement("div", {
       style: {
         padding: "12px 14px",
         borderRadius: 12,
@@ -4870,7 +4901,7 @@ function App() {
   }, "⏱ ", fmtSec(timeFor((getAll() || [])[0], tLevel).limit))), /*#__PURE__*/React.createElement("button", {
     className: `pill ${cfgMode === "topic" ? "act" : ""}`,
     onClick: () => setCfgMode("topic")
-  }, activeModule === "회차모아" || activeModule === "상법기말" && finAxis === "round" ? "회차 선택" : activeModule === "상법기말" ? "단원 선택" : "주제 선택"), /*#__PURE__*/React.createElement("button", {
+  }, activeModule === "회차모아" || isFinMod(activeModule) && finAxis === "round" ? "회차 선택" : isFinMod(activeModule) ? "단원 선택" : "주제 선택"), /*#__PURE__*/React.createElement("button", {
     className: `pill star ${cfgMode === "star" ? "act" : ""}`,
     onClick: () => {
       setCfgMode("star");
@@ -5021,10 +5052,10 @@ function App() {
         }
       }, cur.srcLabel), /*#__PURE__*/React.createElement("span", null, cur.srcMod, " ", cur.srcId));
     }
-    if (activeModule === "상법기말") {
+    if (isFinMod(activeModule)) {
       // 회차는 문항이 들고 있다(round). id 는 '변01-36[.①]' 또는 '모25-1-44[.①]' 꼴이라
       // 회차 쪽에도 '-' 가 있다 — 가운데를 집으면 모의 회차 번호가 나온다 → 맨 뒤를 쓴다.
-      const lb = (상법_회차.find(t => t.key === cur.round) || {}).label || cur.round;
+      const lb = (FIN_MODS[activeModule].rounds.find(t => t.key === cur.round) || {}).label || cur.round;
       return /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
         style: {
           color: "var(--red,#e05252)",
