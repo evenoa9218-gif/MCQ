@@ -162,62 +162,69 @@ function reviewDocHtml(parts, opt) {
     if (many) doc += '<h1 class="part' + (pi ? ' brk' : '') + '">' + ROMAN[pi] + '. ' + escHtml(pt.title)
       + ' <small>' + pt.items.length + '문제' + (end ? ' · 해설은 이 부분 끝에' : '') + '</small></h1>';
     let cur = null;
+    doc += '<div class="flow">';
     for (const it of pt.items) {
       if (it.unit !== cur) { cur = it.unit; doc += '<h2 class="sec">' + escHtml(cur || '기타') + '</h2>'; }
       doc += '<section class="q">' + head(it) + body(it, !end) + '</section>';
     }
+    doc += '</div>';
     if (end) {
-      doc += '<h1 class="ah">정답 · 해설' + (many ? ' — ' + escHtml(pt.title) : '') + '</h1>';
+      doc += '<h1 class="ah">정답 · 해설' + (many ? ' — ' + escHtml(pt.title) : '') + '</h1><div class="flow">';
       for (const it of pt.items) doc += '<section class="q a">' + head(it) + body(it, true) + '</section>';
+      doc += '</div>';
     }
   });
   const anyEnd = parts.some(p => p.place === 'end');
+  const two = opt.cols === 2;
   const css = `
-@page { size: A4; margin: 15mm 14mm 17mm; @bottom-center { content: counter(page) " / " counter(pages); font: 8.5pt 'Noto Sans KR', sans-serif; color: #8a9099; } }
+@page { size: A4; margin: 11mm 11mm 12mm; @bottom-center { content: counter(page) " / " counter(pages); font: 7.5pt 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: #8a9099; } }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; font-size: 10.4pt; line-height: 1.72;
-  color: #1d232b; background: #fff; word-break: keep-all; overflow-wrap: anywhere; }
+body { margin: 0; font-family: 'Apple SD Gothic Neo', 'AppleSDGothicNeo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: ${two ? '8.9pt' : '9.4pt'}; line-height: 1.5; letter-spacing: -0.15pt; color: #1d232b; background: #fff;
+  word-break: keep-all; overflow-wrap: anywhere; }
 .bar { position: sticky; top: 0; background: #20304a; color: #fff; padding: 10px 16px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 2; }
 .bar button { background: #f0c060; color: #1d232b; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
-.wrap { max-width: 182mm; margin: 0 auto; padding: 14px 14px 40px; }
-.cover { border-bottom: 2.5pt solid #20304a; padding-bottom: 9pt; margin-bottom: 6pt; }
-.cover h1 { font-family: 'Noto Serif KR', serif; font-size: 20pt; margin: 0 0 3pt; letter-spacing: -0.3pt; }
-.cover .sub { color: #4a5563; font-size: 10pt; }
-.cover .cnt { margin-top: 6pt; display: flex; gap: 8pt; flex-wrap: wrap; font-size: 9.5pt; }
-.cover .cnt span { background: #f1f3f6; border-radius: 4pt; padding: 2pt 8pt; }
-.legend { font-size: 8.8pt; color: #5d6773; margin: 4pt 0 10pt; }
-h1.part { font-family: 'Noto Serif KR', serif; font-size: 15pt; color: #fff; background: #20304a; border-radius: 4pt; padding: 5pt 11pt; margin: 12pt 0 4pt; }
-h1.part small { font-family: 'Noto Sans KR', sans-serif; font-size: 9pt; font-weight: 500; opacity: .85; margin-left: 6pt; }
-h1.part.brk { break-before: page; margin-top: 0; }
-h2.sec { font-family: 'Noto Serif KR', serif; font-size: 12.5pt; color: #20304a; margin: 16pt 0 7pt; padding: 3pt 0 3pt 8pt;
-  border-left: 4pt solid #20304a; background: #f3f5f8; break-after: avoid; }
-h1.ah { break-before: page; font-family: 'Noto Serif KR', serif; font-size: 16pt; border-bottom: 2pt solid #20304a; padding-bottom: 5pt; }
-section.q { border: 0.8pt solid #d5dae1; border-radius: 5pt; padding: 8pt 11pt 9pt; margin: 0 0 9pt; }
-.qh, .stem, .fact { break-after: avoid; } .ch, .cx, .bl, .ans, .exp p { break-inside: avoid; }
-.qh { display: flex; align-items: center; gap: 5pt; margin-bottom: 5pt; font-size: 8.8pt; color: #5d6773; flex-wrap: wrap; }
-.no { font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 11.5pt; color: #20304a; min-width: 18pt; }
-.src { margin-left: auto; color: #6b7480; }
-.tag { display: inline-block; font-size: 8pt; font-weight: 700; border-radius: 3pt; padding: 0 5pt; line-height: 1.6; vertical-align: 1pt; }
+.wrap { max-width: 188mm; margin: 0 auto; padding: 12px 12px 30px; }
+.cover { display: flex; align-items: baseline; gap: 8pt; flex-wrap: wrap; border-bottom: 1.6pt solid #20304a; padding-bottom: 4pt; margin-bottom: 3pt; }
+.cover h1 { font-size: 14pt; font-weight: 800; margin: 0; letter-spacing: -0.4pt; }
+.cover .sub { color: #4a5563; font-size: 8.3pt; }
+.cover .cnt { margin-left: auto; display: flex; gap: 4pt; flex-wrap: wrap; font-size: 8pt; }
+.cover .cnt span { background: #eef1f5; border-radius: 3pt; padding: 0 6pt; }
+.legend { font-size: 7.6pt; color: #6b7480; margin: 0 0 4pt; }
+h1.part { column-span: all; font-size: 11pt; font-weight: 800; color: #fff; background: #20304a; border-radius: 3pt; padding: 2pt 8pt; margin: 6pt 0 3pt; }
+h1.part small { font-size: 8pt; font-weight: 500; opacity: .85; margin-left: 5pt; }
+h1.part.brk { margin-top: 9pt; }
+h1.ah { column-span: all; break-before: page; font-size: 12pt; font-weight: 800; border-bottom: 1.4pt solid #20304a; padding-bottom: 2pt; margin: 0 0 3pt; }
+.flow { ${two ? 'column-count: 2; column-gap: 6mm; column-rule: 0.5pt solid #e1e5ea;' : ''} }
+h2.sec { font-size: 9.8pt; font-weight: 800; color: #20304a; margin: 6pt 0 1pt; padding: 1pt 0 1pt 6pt; border-left: 3pt solid #20304a;
+  background: #f1f4f7; break-after: avoid; }
+section.q { border-top: 0.6pt solid #d3d9e0; padding: 4pt 0 5pt; }
+h2.sec + section.q { border-top: 0; }
+.qh, .stem, .fact { break-after: avoid; } .ch, .cx, .bl, .ans, .exp p, .qh { break-inside: avoid; }
+.qh { display: flex; align-items: center; gap: 4pt; margin-bottom: 1.5pt; font-size: 7.8pt; color: #6b7480; flex-wrap: wrap; line-height: 1.4; }
+.no { font-weight: 800; font-size: 9.6pt; color: #20304a; min-width: 13pt; }
+.src { margin-left: auto; }
+.tag { display: inline-block; font-size: 7.2pt; font-weight: 700; border-radius: 2.5pt; padding: 0 4pt; line-height: 1.5; vertical-align: 0.5pt; }
 .tag.w { background: #fde4e4; color: #b42318; } .tag.m { background: #ede5fb; color: #5b34a8; } .tag.ok { background: #e1f3e6; color: #1a7f37; }
-.fact { background: #f5f7f9; border-left: 2.5pt solid #9aa6b3; padding: 5pt 9pt; margin: 0 0 6pt; font-size: 9.8pt; }
-.stem { font-weight: 500; }
-.bogi { border: 0.7pt solid #c9d0d8; border-radius: 4pt; padding: 4pt 9pt; margin: 6pt 0; font-size: 10pt; }
-.bl { padding: 1.5pt 0; }
-.chs { margin-top: 5pt; }
-.ch { display: grid; grid-template-columns: 15pt 1fr; padding: 1.5pt 0; }
+.fact { background: #f5f7f9; border-left: 2pt solid #9aa6b3; padding: 2pt 6pt; margin: 0 0 2pt; font-size: 0.94em; }
+.stem { font-weight: 600; }
+.bogi { border: 0.6pt solid #c9d0d8; border-radius: 3pt; padding: 1.5pt 6pt; margin: 2pt 0; }
+.bl { padding: 0.5pt 0; }
+.chs { margin-top: 1.5pt; }
+.ch { display: grid; grid-template-columns: 12pt 1fr; }
 .ch .cn { color: #4a5563; }
-.ch.ok { color: #14632c; font-weight: 600; }
-.chm { background: #f6f1fe; border-radius: 3pt; }
-.cx { margin: 1pt 0 4pt 15pt; padding: 2pt 7pt; font-size: 9.2pt; line-height: 1.62; color: #39424d; border-left: 1.6pt solid #d9dee5; background: #fbfbfa; }
+.ch.ok { color: #14632c; font-weight: 700; }
+.chm { background: #f4eefd; border-radius: 2pt; }
+.cx { margin: 0 0 1.5pt 12pt; padding: 0.5pt 5pt; font-size: 0.9em; line-height: 1.45; color: #3d4651; border-left: 1.4pt solid #d9dee5; }
 .o { color: #1a7f37; } .x { color: #c62828; }
-.ans { margin-top: 6pt; font-size: 9.8pt; font-weight: 700; color: #20304a; }
-.exp { margin-top: 4pt; padding-top: 5pt; border-top: 0.7pt dashed #c9d0d8; font-size: 9.3pt; line-height: 1.66; color: #343c46; }
-.exp p { margin: 0 0 3pt; }
+.ans { margin-top: 1.5pt; font-size: 0.93em; font-weight: 700; color: #20304a; }
+.exp { margin-top: 1pt; font-size: 0.9em; line-height: 1.45; color: #3d4651; }
+.exp p { margin: 0 0 1pt; }
 @media print { .bar { display: none; } .wrap { max-width: none; padding: 0; } }`;
   return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<title>' + escHtml(opt.file) + '</title>'
-    + '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">'
+    + '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">'
     + '<style>' + css + '</sty' + 'le></head><body>'
     + '<div class="bar"><button onclick="window.print()">PDF로 저장 / 인쇄</button><span>인쇄 창의 대상에서 「PDF로 저장」을 고르면 파일로 남습니다.</span></div>'
     + '<div class="wrap"><div class="cover"><h1>' + escHtml(opt.title) + '</h1><div class="sub">' + escHtml(opt.sub) + '</div>'
@@ -1386,7 +1393,7 @@ function App() {
   // 오답·헷갈림 모아 보기 — 날짜 기록과 고른 범위
   const [dayLog, setDayLog] = useState({});   // { 'YYYY-MM-DD': { a: Set(푼 문항), w: Set(틀린 문항) } }
   const [rv, setRv] = useState({ scope: 'today', date: '', topics: [], kind: 'both', round: 'all', limit: 0,
-    form: 'cur', placeOx: 'under', placeMc: 'under', show: false });
+    form: 'cur', placeOx: 'under', placeMc: 'under', cols: 1, show: false });
   const [rvOther, setRvOther] = useState({});  // 짝 모듈(OX ↔ 5지)의 문항·기록 { ox|mc: { items, recs } }
 
   // ── 피드백
@@ -1897,7 +1904,9 @@ function App() {
     const sorted = [...s.pool].sort((a, b) => uord(a) - uord(b) || pos.get(a.id) - pos.get(b.id));
     return sorted.map((q0, i) => {
       const q = s.mid === activeModule ? applyEdit(q0) : q0, id = String(q.id);
-      let src = q.examSource || ''; if (!src) { try { src = nodeText(srcNode(q, s.mid)); } catch {} }
+      let src = ''; try { src = nodeText(srcNode(q, s.mid)); } catch {}
+      if ((!src || src === String(q.id)) && typeof q.examSource === 'string' && q.examSource) src = q.examSource;
+      if (/\[object Object\]/.test(src)) src = '';
       return { q, no: i + 1, src, unit: ulab(q), wrong: s.isW(q), marked: s.isM(q), chm: s.chm[id] ? [...s.chm[id]] : [] };
     });
   }
@@ -1911,7 +1920,7 @@ function App() {
     const form = srcs.length > 1 ? 'OX·5지선다' : srcs[0].title;
     const html = reviewDocHtml(parts, { title: `${base} 오답 노트 · ${form}`, sub: rvScopeLabel(R) + ' · 만든 날 ' + dayKey(),
       counts: [...parts.map(p => `${p.title} ${p.items.length}문제`), `오답 ${nW}`, `헷갈림 ${nM}`],
-      file: `오답노트_${base}_${form}_${dayKey()}` });
+      file: `오답노트_${base}_${form}_${dayKey()}`, cols: rv.cols === 2 ? 2 : 1 });
     const w = window.open('', '_blank');
     if (!w) { alert('새 창을 열 수 없습니다. 팝업 차단을 풀고 다시 눌러 주세요.'); return; }
     w.document.open(); w.document.write(html); w.document.close();
@@ -3049,6 +3058,10 @@ function App() {
                       {pill(rv.placeOx==='end','맨 뒤에 모아(스스로 풀기)',()=>set({placeOx:'end'}))}
                     </div></div>
                   )}
+                  <div className="rv-row"><span className="rv-lb">PDF 단</span><div className="pill-row">
+                    {pill(rv.cols!==2,'1단',()=>set({cols:1}))}
+                    {pill(rv.cols===2,'2단(쪽수 적게)',()=>set({cols:2}))}
+                  </div></div>
                   {hasMc && (
                     <div className="rv-row"><span className="rv-lb">5지 해설</span><div className="pill-row">
                       {pill(rv.placeMc==='under','선지 바로 아래',()=>set({placeMc:'under'}))}
