@@ -1164,6 +1164,53 @@ MODULE_BUILDERS["민사모의26"] = rows => 민사모의26_DATA = rows.map(([id,
 
 // ── 모듈 레지스트리 ──────────────────────────────────
 // 새 퀴즈 추가 시 여기에 등록
+// 교재 — 모듈마다 books. 둘 이상이면 설정 화면에서 책별로 / 책 구별 없이 고른다. 하나면 교재 이름만 보인다.
+const BOOKS_3000 = [{
+  key: "3000",
+  label: "정연석 3000제",
+  sub: "(25.11) 정연석 로스쿨 선택형 기출 최신 빈출지문 3000 — 민법·민사소송법",
+  test: q => !/^15V/.test(String(q.id))
+}, {
+  key: "v15",
+  label: "제15회 변시(2026)",
+  sub: "제15회 변호사시험(2026) 선택형 지문 — 3000제 뒤에 따로 넣은 문항",
+  test: q => /^15V/.test(String(q.id))
+}];
+const BOOKS_3000_1 = BOOKS_3000.slice(0, 1); // 15회 변시 문항이 없는 과목
+const BOOKS_MC5 = [{
+  key: "byeon",
+  label: "변호사시험 기출",
+  sub: "법무부 변호사시험 선택형 원본 문제지 · 공식 정답",
+  test: q => /^변/.test(String(q.id))
+}, {
+  key: "moui",
+  label: "법전협 모의",
+  sub: "법학전문대학원협의회 모의시험 선택형 원본 문제지 · 공식 정답",
+  test: q => /^모/.test(String(q.id))
+}];
+const BOOKS_M26 = [{
+  key: "m26",
+  label: "법전협 2026년 모의 원본",
+  sub: "법학전문대학원협의회 2026년 6·8·10월 모의시험 선택형 원본 문제지",
+  test: q => true
+}];
+const BOOKS_SANG = [{
+  key: "knh",
+  label: "김남훈 상법 기출지문총정리",
+  sub: "(26.03) 김남훈 상법 기출지문총정리 — 변시·모의 기출 지문을 논점별로",
+  test: q => true
+}];
+const BOOKS_FIN = [{
+  key: "byeon",
+  label: "변호사시험 기출",
+  sub: "변호사시험 선택형 기출 지문",
+  test: q => /^변/.test(String(q.id))
+}, {
+  key: "moui",
+  label: "법전협 모의",
+  sub: "법전협 모의시험 선택형 기출 지문",
+  test: q => /^모/.test(String(q.id))
+}];
 const MODULE_REGISTRY = [{
   id: "회차모아",
   label: "회차별 모아풀기",
@@ -1176,6 +1223,7 @@ const MODULE_REGISTRY = [{
   getData: () => 회차모아_DATA
 }, {
   id: "채권총론",
+  books: BOOKS_3000,
   label: "채권총론",
   subtitle: "민법 채권총론",
   icon: "⚖",
@@ -1238,6 +1286,7 @@ const MODULE_REGISTRY = [{
   getData: () => 채권총론_DATA
 }, {
   id: "채권각론",
+  books: BOOKS_3000_1,
   label: "채권각론",
   subtitle: "민법 채권각론",
   icon: "≡",
@@ -1296,6 +1345,7 @@ const MODULE_REGISTRY = [{
   getData: () => 채권각론_DATA
 }, {
   id: "민법총칙",
+  books: BOOKS_3000_1,
   label: "민법총칙",
   subtitle: "민법 총칙편",
   icon: "§",
@@ -1342,6 +1392,7 @@ const MODULE_REGISTRY = [{
   getData: () => 민법총칙_DATA
 }, {
   id: "물권법",
+  books: BOOKS_3000,
   label: "물권법",
   subtitle: "민법 물권편",
   icon: "⌂︎",
@@ -1397,6 +1448,7 @@ const MODULE_REGISTRY = [{
   getData: () => 물권법_DATA
 }, {
   id: "민사소송법",
+  books: BOOKS_3000_1,
   label: "민사소송법",
   subtitle: "민소법 핵심 판례",
   icon: "⚖︎",
@@ -1545,6 +1597,7 @@ const MODULE_REGISTRY = [{
   getData: () => 민소법_DATA
 }, {
   id: "상법",
+  books: BOOKS_SANG,
   label: "상법",
   icon: "🏢",
   status: "active",
@@ -1555,6 +1608,7 @@ const MODULE_REGISTRY = [{
   getData: () => 상법_DATA
 }, {
   id: "상법기말",
+  books: BOOKS_FIN,
   label: "상법 기말대비",
   icon: "🎯",
   status: "active",
@@ -1572,6 +1626,7 @@ const MODULE_REGISTRY = [{
   getData: () => FIN_DATA("상법기말")
 }, {
   id: "상법전체",
+  books: BOOKS_FIN,
   label: "상법 전체",
   icon: "📚",
   status: "active",
@@ -1591,6 +1646,7 @@ const MODULE_REGISTRY = [{
    해설집이 없는 회차라 해설 글은 없고 선지·보기마다 정오만 붙어 있다(정답표 하나에서 다 나온다). */
 {
   id: "민사모의26",
+  books: BOOKS_M26,
   label: "26년 모의 5지선다",
   subtitle: "법전협 6·8·10월 모의 · 민법·민사소송법 (상법은 「상법 전체」)",
   icon: "📝",
@@ -1638,6 +1694,7 @@ for (const [base, n, sub, keys] of MC5_PAIRS) {
     parent: base,
     hidden: true,
     mc5: undefined,
+    books: BOOKS_MC5,
     label: par.label + " · 5지선다",
     subtitle: sub,
     count: n,
@@ -2374,6 +2431,7 @@ html.light .subject-tab.on{color:#fff;}
 .module-accent{display:none;}
 .module-icon{font-size:40px;margin-bottom:14px;color:var(--gold);line-height:1;}
 .module-name{font-family:'Noto Serif KR',serif;font-size:15px;font-weight:700;color:var(--tx);margin-bottom:3px;}
+.module-books{font-size:11.5px;color:var(--tx2);margin:2px 0 8px;line-height:1.5;font-weight:600}
 .module-sub{font-size:11px;color:var(--tx3);margin-bottom:12px;}
 .module-stats{display:flex;gap:8px;font-size:11px;font-family:'IBM Plex Mono',monospace;flex-wrap:wrap;}
 .module-stat{padding:2px 8px;border-radius:8px;background:var(--sf2);border:1px solid var(--bd2);color:var(--tx3);}
@@ -2823,6 +2881,26 @@ function App() {
   const [planRun, setPlanRun] = useState(false); // 지금 큐가 플랜 큐인가
   const [statsFor, setStatsFor] = useState(null); // 진도를 다 읽어 온 모듈
   const [cfgTopics, setCfgTopics] = useState([]);
+  // 책 선택(모듈 등록의 books) · 100문제씩 세트 번호. 책은 과목마다 기기에 기억한다
+  const [cfgBook, setCfgBookRaw] = useState("all");
+  const [cfgSet, setCfgSet] = useState(0);
+  const bookKeyOf = id => "mcq_book_" + (id || "");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem(bookKeyOf(activeModule));
+      setCfgBookRaw(v || "all");
+    } catch {
+      setCfgBookRaw("all");
+    }
+    setCfgSet(0);
+  }, [activeModule]);
+  const setCfgBook = v => {
+    setCfgBookRaw(v);
+    setCfgSet(0);
+    try {
+      localStorage.setItem(bookKeyOf(activeModule), v);
+    } catch {}
+  };
 
   // ── 퀴즈 진행
   const [inQuiz, setInQuiz] = useState(false);
@@ -3285,7 +3363,9 @@ function App() {
     if (order) setOrder(null); // 주문 묶음이 끝난 뒤의 보통 풀이 — 시간 강제·기록 안 함을 푼다
     const mod = MODULE_REGISTRY.find(m => m.id === activeModule);
     if (!mod) return;
-    const all = mod.getData();
+    const bk = curBook();
+    const all = bk && !String(mode).startsWith("aw_") ? mod.getData().filter(bk.test) : mod.getData();
+    const bpre = bk ? bk.label + " · " : "";
     let pool, lbl;
 
     // 아카이브 전용 회독(aw_*): archRound 기준
@@ -3312,6 +3392,11 @@ function App() {
       pool = all.filter(q => wids.has(q.id) || mids.has(q.id));
       if (!pool.length) return;
       lbl = `${round}회독 오답+헷갈림 (${pool.length}문제)`;
+    } else if (mode === "set100") {
+      const n = +((topics || [])[0] || 0);
+      pool = setOf(all, n);
+      if (!pool.length) return;
+      lbl = `${round}회독 · ${bpre}${n + 1}세트 (${n * 100 + 1}~${n * 100 + pool.length})`;
     } else if (mode === "rnd100") {
       pool = shuffle([...all]).slice(0, 100);
       lbl = `${round}회독 무작위 100문제`;
@@ -3331,8 +3416,9 @@ function App() {
     let finalQueue, startIdx;
     // forceNew=false이고 resumeData 없으면 savedSession 자동 사용
     const effectiveResume = forceNew ? null : resumeData || savedSession;
-    const topicsMatch = mode !== "topic" || effectiveResume && [...(effectiveResume.topics || [])].sort().join(",") === [...topics].sort().join(",");
-    if (effectiveResume && effectiveResume.mode === mode && effectiveResume.round === round && effectiveResume.module === activeModule && topicsMatch) {
+    if (bpre && lbl && !lbl.includes(bpre)) lbl = bpre + lbl;
+    const topicsMatch = mode !== "topic" && mode !== "set100" || effectiveResume && [...(effectiveResume.topics || [])].sort().join(",") === [...topics].sort().join(",");
+    if (effectiveResume && effectiveResume.mode === mode && effectiveResume.round === round && effectiveResume.module === activeModule && topicsMatch && (effectiveResume.book || "all") === (bk ? bk.key : "all")) {
       // 저장된 큐 순서 복원 (ID 배열로 저장 → 실제 문제 객체로 매핑)
       const qMap = Object.fromEntries(all.map(q => [q.id, q]));
       const restored = (effectiveResume.queueIds || []).map(id => qMap[id]).filter(Boolean);
@@ -3357,7 +3443,8 @@ function App() {
       queueIds: finalQueue.map(q => q.id),
       qidx: startIdx,
       label: lbl,
-      module: activeModule
+      module: activeModule,
+      book: bk ? bk.key : "all"
     };
     saveSession(sessData);
     setSavedSession(sessData);
@@ -3748,10 +3835,27 @@ function App() {
 
   // ── 헬퍼
   const getMod = () => MODULE_REGISTRY.find(m => m.id === activeModule);
-  const getAll = () => getMod()?.getData() || [];
+  const booksAll = id => MODULE_REGISTRY.find(m => m.id === id)?.books || null;
+  const booksOf = id => {
+    const b = booksAll(id);
+    return b && b.length > 1 ? b : null;
+  };
+  const curBook = () => {
+    const bs = booksOf(activeModule);
+    return bs && bs.find(b => b.key === cfgBook) || null;
+  };
+  const getAll = () => {
+    const a = getMod()?.getData() || [];
+    const b = curBook();
+    return b ? a.filter(b.test) : a;
+  };
+  const setOf = (arr, n) => arr.slice(n * 100, n * 100 + 100);
   const wCnt = r => (wrongMap[r] || new Set()).size;
   const mCnt = r => (markedMap[r] || new Set()).size;
-  const wmCnt = r => new Set([...(wrongMap[r] || new Set()), ...(markedMap[r] || new Set())]).size;
+  const wmCnt = r => {
+    const s = new Set([...(wrongMap[r] || new Set()), ...(markedMap[r] || new Set())]);
+    return curBook() ? getAll().filter(q => s.has(q.id)).length : s.size;
+  };
   const awCnt = r => (awWrongMap[r] || new Set()).size;
   const amCnt = r => (awMarkMap[r] || new Set()).size;
   const awTotal = r => {
@@ -3807,9 +3911,10 @@ function App() {
     });
   }, [planOK, planFrozen, today, TOTAL]);
   const canStart = cfgMode !== "topic" || cfgTopics.length > 0;
+  const bookNow = curBook() ? curBook().key : "all";
   // 이어풀기 세션이 현재 설정과 매칭되는지 확인
-  const hasResume = savedSession && savedSession.round === cfgRound && savedSession.mode === cfgMode && savedSession.module === activeModule && (cfgMode !== "topic" || (savedSession.topics || []).join(",") === [...cfgTopics].sort().join(",")) && (savedSession.qidx || 0) > 0 && (savedSession.queueIds || []).length > (savedSession.qidx || 0);
-  const startCnt = cfgMode === "all" ? TOTAL : cfgMode === "rnd100" ? 100 : cfgMode === "topic" ? getAll().filter(q => cfgTopics.includes(q.topic)).length : cfgMode === "wrong+marked" ? wmCnt(cfgRound) : 0;
+  const hasResume = savedSession && savedSession.round === cfgRound && savedSession.mode === cfgMode && savedSession.module === activeModule && (cfgMode !== "topic" || (savedSession.topics || []).join(",") === [...cfgTopics].sort().join(",")) && (cfgMode !== "set100" || (savedSession.topics || []).join(",") === String(cfgSet)) && (savedSession.book || "all") === bookNow && (savedSession.qidx || 0) > 0 && (savedSession.queueIds || []).length > (savedSession.qidx || 0);
+  const startCnt = cfgMode === "set100" ? Math.min(100, Math.max(0, TOTAL - cfgSet * 100)) : cfgMode === "all" ? TOTAL : cfgMode === "rnd100" ? 100 : cfgMode === "topic" ? getAll().filter(q => cfgTopics.includes(q.topic)).length : cfgMode === "wrong+marked" ? wmCnt(cfgRound) : 0;
   const cur = applyEdit(queue[qidx]);
   const curMark = cur && (markedMap[cfgRound] || new Set()).has(cur.id);
   // 의견함(오른쪽 아래)으로 보낼 때 지금 보던 문항을 같이 실어 보낸다 —
@@ -4389,7 +4494,9 @@ function App() {
       }
     }, "5지선다")), /*#__PURE__*/React.createElement("div", {
       className: "module-sub"
-    }, mod.subtitle), /*#__PURE__*/React.createElement("div", {
+    }, mod.subtitle), (card.books || mod.books) && /*#__PURE__*/React.createElement("div", {
+      className: "module-books"
+    }, "📘 ", (card.books || mod.books).map(b => b.label).join(" · ")), /*#__PURE__*/React.createElement("div", {
       className: "module-stats"
     }, isActive ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
       className: "module-stat gold"
@@ -4435,7 +4542,67 @@ function App() {
   }, dataErr)), screen === "quiz" && !dataBusy && !dataErr && /*#__PURE__*/React.createElement("div", {
     className: "su",
     key: inQuiz ? "q" : "s"
-  }, !inQuiz && /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+  }, !inQuiz && /*#__PURE__*/React.createElement(React.Fragment, null, !booksOf(activeModule) && booksAll(activeModule) && /*#__PURE__*/React.createElement("div", {
+    className: "card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-title"
+  }, "📚 교재"), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 14,
+      fontWeight: 700,
+      color: "var(--tx1)"
+    }
+  }, booksAll(activeModule)[0].label), /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 11,
+      color: "var(--tx3)",
+      marginTop: 4,
+      lineHeight: 1.6
+    }
+  }, booksAll(activeModule)[0].sub)), booksOf(activeModule) && (() => {
+    const raw = getMod()?.getData() || [];
+    const bs = booksOf(activeModule);
+    const pick = k => {
+      setCfgBook(k);
+      setCfgTopics([]);
+      if (cfgMode === "set100") setCfgSet(0);
+    };
+    return /*#__PURE__*/React.createElement("div", {
+      className: "card"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "card-title"
+    }, "📚 책 선택"), /*#__PURE__*/React.createElement("div", {
+      className: "pill-row"
+    }, /*#__PURE__*/React.createElement("button", {
+      className: `pill ${bookNow === "all" ? "act" : ""}`,
+      onClick: () => pick("all")
+    }, "전체 (책 구별 없이) ", /*#__PURE__*/React.createElement("span", {
+      className: "cnt-badge"
+    }, raw.length)), bs.map(b => /*#__PURE__*/React.createElement("button", {
+      key: b.key,
+      className: `pill ${bookNow === b.key ? "act" : ""}`,
+      onClick: () => pick(b.key)
+    }, b.label, " ", /*#__PURE__*/React.createElement("span", {
+      className: "cnt-badge"
+    }, raw.filter(b.test).length)))), /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: 11,
+        color: "var(--tx3)",
+        marginTop: 8,
+        lineHeight: 1.6
+      }
+    }, bs.map(b => /*#__PURE__*/React.createElement("div", {
+      key: b.key
+    }, "· ", /*#__PURE__*/React.createElement("b", {
+      style: {
+        color: "var(--tx2)"
+      }
+    }, b.label), " — ", b.sub)), /*#__PURE__*/React.createElement("div", {
+      style: {
+        marginTop: 4
+      }
+    }, bookNow === "all" ? "지금: 책 구별 없이 모든 문제에서 고릅니다. 아래 범위(전체·무작위·100문제씩·주제·중요·오답)가 그대로 적용됩니다." : "지금: " + (bs.find(b => b.key === bookNow) || {}).label + "의 문제만 풉니다. 진도·오답 기록은 책을 바꿔도 이어집니다.")));
+  })(), /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
@@ -4899,6 +5066,14 @@ function App() {
       letterSpacing: ".02em"
     }
   }, "⏱ ", fmtSec(timeFor((getAll() || [])[0], tLevel).limit))), /*#__PURE__*/React.createElement("button", {
+    className: `pill ${cfgMode === "set100" ? "act" : ""}`,
+    onClick: () => {
+      setCfgMode("set100");
+      setCfgTopics([]);
+    }
+  }, "100문제씩 ", /*#__PURE__*/React.createElement("span", {
+    className: "cnt-badge"
+  }, Math.ceil(TOTAL / 100), "세트")), /*#__PURE__*/React.createElement("button", {
     className: `pill ${cfgMode === "topic" ? "act" : ""}`,
     onClick: () => setCfgMode("topic")
   }, activeModule === "회차모아" || isFinMod(activeModule) && finAxis === "round" ? "회차 선택" : isFinMod(activeModule) ? "단원 선택" : "주제 선택"), /*#__PURE__*/React.createElement("button", {
@@ -4934,7 +5109,42 @@ function App() {
     style: {
       fontSize: 16
     }
-  }, "⏱"), /*#__PURE__*/React.createElement("span", null, "문제당 ", /*#__PURE__*/React.createElement("strong", null, timeFor(null, tLevel).limit, "초"), " 시간 제한이 적용됩니다. 시간 초과 시 자동으로 오답 처리됩니다.")), cfgMode === "topic" && getMod()?.topics && /*#__PURE__*/React.createElement("div", {
+  }, "⏱"), /*#__PURE__*/React.createElement("span", null, "문제당 ", /*#__PURE__*/React.createElement("strong", null, timeFor(null, tLevel).limit, "초"), " 시간 제한이 적용됩니다. 시간 초과 시 자동으로 오답 처리됩니다.")), cfgMode === "set100" && /*#__PURE__*/React.createElement("div", {
+    className: "topic-grid"
+  }, Array.from({
+    length: Math.ceil(TOTAL / 100)
+  }, (_, n) => {
+    const part = setOf(getAll(), n);
+    const ans = progMap[cfgRound]?.answered || new Set();
+    const d = part.filter(q => ans.has(q.id)).length;
+    const w = part.filter(q => (wrongMap[cfgRound] || new Set()).has(q.id)).length;
+    const pct = part.length ? Math.round(d / part.length * 100) : 0;
+    return /*#__PURE__*/React.createElement("div", {
+      key: n,
+      className: `tc ${cfgSet === n ? "act" : ""} ${pct === 100 ? "done-tc" : ""}`,
+      onClick: () => setCfgSet(n)
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "tc-name"
+    }, n + 1, "세트"), /*#__PURE__*/React.createElement("div", {
+      className: "tc-cnt"
+    }, n * 100 + 1, "~", n * 100 + part.length, "번 ", w > 0 && /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: "var(--er)",
+        marginLeft: 4
+      }
+    }, "오답 ", w)), /*#__PURE__*/React.createElement("div", {
+      className: "tc-prog-wrap"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "tc-prog-bar-bg"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "tc-prog-bar-fill",
+      style: {
+        width: pct + "%"
+      }
+    })), /*#__PURE__*/React.createElement("span", {
+      className: "tc-prog-pct"
+    }, pct, "%")));
+  })), cfgMode === "topic" && getMod()?.topics && /*#__PURE__*/React.createElement("div", {
     className: "topic-grid"
   }, getMod().topics.map(t => {
     const cnt = tCnt(t.key),
@@ -4979,7 +5189,7 @@ function App() {
   }, /*#__PURE__*/React.createElement("button", {
     className: "start-btn",
     disabled: !canStart,
-    onClick: () => launchQuiz(cfgRound, cfgMode, cfgTopics)
+    onClick: () => launchQuiz(cfgRound, cfgMode, cfgMode === "set100" ? [String(cfgSet)] : cfgTopics)
   }, canStart ? hasResume ? `▶ 이어풀기 (${(savedSession.queueIds || []).length - (savedSession.qidx || 0)}문제 남음)` : `▶ 시작 (${cfgMode === "rnd100" ? 100 : startCnt}문제)` : activeModule === "회차모아" ? "회차를 선택하세요" : "주제를 선택하세요"), hasResume && /*#__PURE__*/React.createElement("button", {
     className: "start-btn",
     style: {
@@ -4988,7 +5198,7 @@ function App() {
       border: '1px solid var(--bd)',
       fontWeight: 400
     },
-    onClick: () => launchQuiz(cfgRound, cfgMode, cfgTopics, null, true)
+    onClick: () => launchQuiz(cfgRound, cfgMode, cfgMode === "set100" ? [String(cfgSet)] : cfgTopics, null, true)
   }, "처음부터"), cfgMode === "topic" && cfgTopics.length > 0 && /*#__PURE__*/React.createElement("span", {
     className: "start-hint"
   }, cfgTopics.map(k => getMod()?.topics.find(t => t.key === k)?.label || k).join(", "), "· ", /*#__PURE__*/React.createElement("span", {

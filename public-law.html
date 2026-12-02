@@ -268,8 +268,10 @@ const SS_EXAM_행정법각론 = {};
 let 공법모의26_DATA = [];
 MODULE_BUILDERS["공법모의26"] = rows => (공법모의26_DATA = rows.map(([id,q,a,e,t,ch,u])=>({id,question:q,answer:a,explanation:e,topic:t,unit:u,star:false,choices:ch,examSource:null})));
 
+// 교재 — 모듈마다 books. 둘 이상이면 설정 화면에서 책별로 / 책 구별 없이 고른다. 하나면 교재 이름만 보인다.
+const BOOKS_M26 = [{ key:"m26", label:"법전협 2026년 모의 원본", sub:"법학전문대학원협의회 2026년 6·8·10월 모의시험 선택형 원본 문제지", test: q => true }];
 const MODULE_REGISTRY = [
-  { id:"헌법", label:"헌법", subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문", icon:"⚖",
+  { id:"헌법", label:"헌법", books: [   { key:"gichul", label:"유니온 기출편", sub:"유니온 헌법 변시기출 I. 기출편(선택형) — 변호사시험 기출", test: q => !/^M\d/.test(String(q.id)) },   { key:"moui",   label:"유니온 모의편", sub:"유니온 헌법 변시기출 II. 모의편(선택형) — 법전협 모의", test: q => /^M\d/.test(String(q.id)) }, ], subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문", icon:"⚖",
     count: 2913, status:"active", color:"#c09050",
     topics:[
       {key:"헌법의개념과분류", label:"헌법의 개념과 분류"},
@@ -326,7 +328,7 @@ const MODULE_REGISTRY = [
       {key:"탄핵심판", label:"탄핵심판"},
       {key:"정당해산심판", label:"정당해산심판"}
     ], getData: () => 헌법_DATA },
-  { id:"행정법총론", label:"행정법총론", subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문 · 통론~행정구제법", icon:"§",
+  { id:"행정법총론", label:"행정법총론", books: [   { key:"gichul", label:"유니온 기출편", sub:"유니온 행정법 변시기출 I. 기출편(선택형) — 변호사시험 기출", test: q => !/^M\d/.test(String(q.id)) },   { key:"moui",   label:"유니온 모의편", sub:"유니온 행정법 변시기출 II. 모의편(선택형) — 법전협 모의", test: q => /^M\d/.test(String(q.id)) }, ], subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문 · 통론~행정구제법", icon:"§",
     count: 2466, status:"active", color:"#a87840",
     topics:[
       {key:"통치행위", label:"통치행위"},
@@ -382,7 +384,7 @@ const MODULE_REGISTRY = [
       {key:"행정소송의판결", label:"행정소송의 판결"},
       {key:"당사자소송민중소송기관소송", label:"당사자소송·민중소송·기관소송"}
     ], getData: () => 행정법총론_DATA },
-  { id:"행정법각론", label:"행정법각론", subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문 · 행정조직·지방자치·공무원·경찰·공물·공용부담", icon:"⌂︎",
+  { id:"행정법각론", label:"행정법각론", books: [   { key:"gichul", label:"유니온 기출편", sub:"유니온 행정법 변시기출 I. 기출편(선택형) — 변호사시험 기출", test: q => !/^M\d/.test(String(q.id)) },   { key:"moui",   label:"유니온 모의편", sub:"유니온 행정법 변시기출 II. 모의편(선택형) — 법전협 모의", test: q => /^M\d/.test(String(q.id)) }, ], subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문 · 행정조직·지방자치·공무원·경찰·공물·공용부담", icon:"⌂︎",
     count: 349, status:"active", color:"#906030",
     topics:[
       {key:"행정주체와행정기관", label:"행정주체와 행정기관"},
@@ -404,7 +406,7 @@ const MODULE_REGISTRY = [
     ], getData: () => 행정법각론_DATA },
   /* 법전협 모의 원본 문제지 그대로의 5지선다. 문항 = [id, 문제(제문§보기), 정답, 해설, 회차·과목, 선지, 과목].
      해설집이 없는 회차라 해설 글은 없고 선지·보기마다 정오만 붙어 있다(정답표 하나에서 다 나온다). */
-  { id:"공법모의26", label:"26년 모의 5지선다", subtitle:"법전협 6·8·10월 모의 · 헌법·행정법", icon:"📝",
+  { id:"공법모의26", books: BOOKS_M26, label:"26년 모의 5지선다", subtitle:"법전협 6·8·10월 모의 · 헌법·행정법", icon:"📝",
     count: 120, status:"active", color:"#7a6a3a",
     topics:[
       {key:"26-1 헌법", label:"26년 6월 모의 · 헌법"},
@@ -848,6 +850,7 @@ html.light .subject-tab.on{color:#fff;}
 .module-accent{display:none;}
 .module-icon{font-size:40px;margin-bottom:14px;color:var(--gold);line-height:1;}
 .module-name{font-family:'Noto Serif KR',serif;font-size:15px;font-weight:700;color:var(--tx);margin-bottom:3px;}
+.module-books{font-size:11.5px;color:var(--tx2);margin:2px 0 8px;line-height:1.5;font-weight:600}
 .module-sub{font-size:11px;color:var(--tx3);margin-bottom:12px;}
 .module-stats{display:flex;gap:8px;font-size:11px;font-family:'IBM Plex Mono',monospace;flex-wrap:wrap;}
 .module-stat{padding:2px 8px;border-radius:8px;background:var(--sf2);border:1px solid var(--bd2);color:var(--tx3);}
@@ -1176,6 +1179,12 @@ function App() {
   const [cfgRound,  setCfgRound]  = useState(1);
   const [cfgMode,   setCfgMode]   = useState("all");
   const [cfgTopics, setCfgTopics] = useState([]);
+  // 책 선택(모듈 등록의 books) · 100문제씩 세트 번호. 책은 과목마다 기기에 기억한다
+  const [cfgBook,   setCfgBookRaw] = useState("all");
+  const [cfgSet,    setCfgSet]    = useState(0);
+  const bookKeyOf = id => "mcq_book_" + (id || "");
+  useEffect(() => { try { const v = localStorage.getItem(bookKeyOf(activeModule)); setCfgBookRaw(v || "all"); } catch { setCfgBookRaw("all"); } setCfgSet(0); }, [activeModule]);
+  const setCfgBook = v => { setCfgBookRaw(v); setCfgSet(0); try { localStorage.setItem(bookKeyOf(activeModule), v); } catch {} };
 
   // ── 퀴즈 진행
   const [inQuiz,   setInQuiz]   = useState(false);
@@ -1438,7 +1447,9 @@ function App() {
     if (order) setOrder(null);     // 주문 묶음이 끝난 뒤의 보통 풀이 — 시간 강제·기록 안 함을 푼다
     const mod = MODULE_REGISTRY.find(m => m.id === activeModule);
     if (!mod) return;
-    const all = mod.getData();
+    const bk = curBook();
+    const all = bk && !String(mode).startsWith("aw_") ? mod.getData().filter(bk.test) : mod.getData();
+    const bpre = bk ? bk.label + " · " : "";
     let pool, lbl;
 
     // 아카이브 전용 회독(aw_*): archRound 기준
@@ -1463,6 +1474,11 @@ function App() {
       pool = all.filter(q => wids.has(q.id) || mids.has(q.id));
       if (!pool.length) return;
       lbl = `${round}회독 오답+헷갈림 (${pool.length}문제)`;
+    } else if (mode === "set100") {
+      const n = +((topics || [])[0] || 0);
+      pool = setOf(all, n);
+      if (!pool.length) return;
+      lbl = `${round}회독 · ${bpre}${n + 1}세트 (${n * 100 + 1}~${n * 100 + pool.length})`;
     } else if (mode === "rnd100") {
       pool = shuffle([...all]).slice(0, 100);
       lbl = `${round}회독 무작위 100문제`;
@@ -1482,12 +1498,13 @@ function App() {
     let finalQueue, startIdx;
     // forceNew=false이고 resumeData 없으면 savedSession 자동 사용
     const effectiveResume = forceNew ? null : (resumeData || savedSession);
-    const topicsMatch = mode !== "topic" || (
+    if (bpre && lbl && !lbl.includes(bpre)) lbl = bpre + lbl;
+    const topicsMatch = (mode !== "topic" && mode !== "set100") || (
       effectiveResume &&
       [...(effectiveResume.topics||[])].sort().join(",") === [...topics].sort().join(",")
     );
     if (effectiveResume && effectiveResume.mode === mode && effectiveResume.round === round
-      && effectiveResume.module === activeModule && topicsMatch) {
+      && effectiveResume.module === activeModule && topicsMatch && (effectiveResume.book || "all") === (bk ? bk.key : "all")) {
       // 저장된 큐 순서 복원 (ID 배열로 저장 → 실제 문제 객체로 매핑)
       const qMap = Object.fromEntries(all.map(q=>[q.id, q]));
       const restored = (effectiveResume.queueIds||[]).map(id=>qMap[id]).filter(Boolean);
@@ -1511,6 +1528,7 @@ function App() {
       qidx: startIdx,
       label: lbl,
       module: activeModule,
+      book: bk ? bk.key : "all",
     };
     saveSession(sessData);
     setSavedSession(sessData);
@@ -1727,10 +1745,14 @@ function App() {
 
   // ── 헬퍼
   const getMod   = () => MODULE_REGISTRY.find(m => m.id === activeModule);
-  const getAll   = () => getMod()?.getData() || [];
+  const booksAll = id => MODULE_REGISTRY.find(m => m.id === id)?.books || null;
+  const booksOf  = id => { const b = booksAll(id); return b && b.length > 1 ? b : null; };
+  const curBook  = () => { const bs = booksOf(activeModule); return (bs && bs.find(b => b.key === cfgBook)) || null; };
+  const getAll   = () => { const a = getMod()?.getData() || []; const b = curBook(); return b ? a.filter(b.test) : a; };
+  const setOf    = (arr, n) => arr.slice(n * 100, n * 100 + 100);
   const wCnt     = r => (wrongMap[r]||new Set()).size;
   const mCnt     = r => (markedMap[r]||new Set()).size;
-  const wmCnt    = r => new Set([...(wrongMap[r]||new Set()), ...(markedMap[r]||new Set())]).size;
+  const wmCnt    = r => { const s = new Set([...(wrongMap[r]||new Set()), ...(markedMap[r]||new Set())]); return curBook() ? getAll().filter(q => s.has(q.id)).length : s.size; };
   const awCnt    = r => (awWrongMap[r]||new Set()).size;
   const amCnt    = r => (awMarkMap[r]||new Set()).size;
   const awTotal  = r => { const w=awWrongMap[r]||new Set(), m=awMarkMap[r]||new Set(); return new Set([...w,...m]).size; };
@@ -1740,13 +1762,16 @@ function App() {
   const TOTAL    = getAll().length;
   const getProg  = r => { const p=progMap[r]||{answered:new Set()}; return { ans:p.answered.size, pct:Math.round(p.answered.size/Math.max(TOTAL,1)*100) }; };
   const canStart = cfgMode !== "topic" || cfgTopics.length > 0;
+  const bookNow  = curBook() ? curBook().key : "all";
   // 이어풀기 세션이 현재 설정과 매칭되는지 확인
   const hasResume = savedSession && savedSession.round===cfgRound && savedSession.mode===cfgMode
     && savedSession.module===activeModule
     && (cfgMode!=="topic" || (savedSession.topics||[]).join(",")===[...cfgTopics].sort().join(","))
+    && (cfgMode!=="set100" || (savedSession.topics||[]).join(",")===String(cfgSet))
+    && (savedSession.book||"all")===bookNow
     && (savedSession.qidx||0) > 0
     && (savedSession.queueIds||[]).length > (savedSession.qidx||0);
-  const startCnt = cfgMode==="all" ? TOTAL : cfgMode==="rnd100" ? 100 : cfgMode==="topic" ? getAll().filter(q=>cfgTopics.includes(q.topic)).length : cfgMode==="wrong+marked" ? wmCnt(cfgRound) : 0;
+  const startCnt = cfgMode==="set100" ? Math.min(100, Math.max(0, TOTAL - cfgSet*100)) : cfgMode==="all" ? TOTAL : cfgMode==="rnd100" ? 100 : cfgMode==="topic" ? getAll().filter(q=>cfgTopics.includes(q.topic)).length : cfgMode==="wrong+marked" ? wmCnt(cfgRound) : 0;
   const cur      = applyEdit(queue[qidx]);
   const curMark  = cur && (markedMap[cfgRound]||new Set()).has(cur.id);
   // 의견함(오른쪽 아래)으로 보낼 때 지금 보던 문항을 같이 실어 보낸다 —
@@ -2106,6 +2131,9 @@ function App() {
                       <div className="module-icon">{mod.icon}</div>
                       <div className="module-name">{card.label}{mod.parent && <span className="cnt-badge" style={{marginLeft:6,verticalAlign:"middle"}}>5지선다</span>}</div>
                       <div className="module-sub">{mod.subtitle}</div>
+                      {(card.books || mod.books) && (
+                        <div className="module-books">📘 {(card.books || mod.books).map(b => b.label).join(" · ")}</div>
+                      )}
                       <div className="module-stats">
                         {isActive ? (
                           <>
@@ -2144,6 +2172,39 @@ function App() {
             {/* 설정 화면 */}
             {!inQuiz && (
               <>
+                {!booksOf(activeModule) && booksAll(activeModule) && (
+                  <div className="card">
+                    <div className="card-title">📚 교재</div>
+                    <div style={{fontSize:14,fontWeight:700,color:"var(--tx1)"}}>{booksAll(activeModule)[0].label}</div>
+                    <div style={{fontSize:11,color:"var(--tx3)",marginTop:4,lineHeight:1.6}}>{booksAll(activeModule)[0].sub}</div>
+                  </div>
+                )}
+                {booksOf(activeModule) && (() => {
+                  const raw = getMod()?.getData() || [];
+                  const bs = booksOf(activeModule);
+                  const pick = k => { setCfgBook(k); setCfgTopics([]); if (cfgMode === "set100") setCfgSet(0); };
+                  return (
+                    <div className="card">
+                      <div className="card-title">📚 책 선택</div>
+                      <div className="pill-row">
+                        <button className={`pill ${bookNow==="all"?"act":""}`} onClick={()=>pick("all")}>
+                          전체 (책 구별 없이) <span className="cnt-badge">{raw.length}</span>
+                        </button>
+                        {bs.map(b => (
+                          <button key={b.key} className={`pill ${bookNow===b.key?"act":""}`} onClick={()=>pick(b.key)}>
+                            {b.label} <span className="cnt-badge">{raw.filter(b.test).length}</span>
+                          </button>
+                        ))}
+                      </div>
+                      <div style={{fontSize:11,color:"var(--tx3)",marginTop:8,lineHeight:1.6}}>
+                        {bs.map(b => <div key={b.key}>· <b style={{color:"var(--tx2)"}}>{b.label}</b> — {b.sub}</div>)}
+                        <div style={{marginTop:4}}>{bookNow==="all"
+                          ? "지금: 책 구별 없이 모든 문제에서 고릅니다. 아래 범위(전체·무작위·100문제씩·주제·중요·오답)가 그대로 적용됩니다."
+                          : "지금: " + (bs.find(b=>b.key===bookNow)||{}).label + "의 문제만 풉니다. 진도·오답 기록은 책을 바꿔도 이어집니다."}</div>
+                      </div>
+                    </div>
+                  );
+                })()}
                 <div className="card">
                   <div className="card-title">📖 회독 선택</div>
                   <div className="pill-row rounds">
@@ -2212,6 +2273,9 @@ function App() {
                     <button className={`pill blue ${cfgMode==="rnd100"?"act":""}`} onClick={()=>{setCfgMode("rnd100");setCfgTopics([]);}}>
                       무작위 100문제 <span style={{fontSize:10,background:"rgba(248,113,113,.18)",color:"#f87171",borderRadius:5,padding:"1px 5px",marginLeft:3,fontWeight:700,letterSpacing:".02em"}}>⏱ {fmtSec(timeFor((getAll()||[])[0], tLevel).limit)}</span>
                     </button>
+                    <button className={`pill ${cfgMode==="set100"?"act":""}`} onClick={()=>{setCfgMode("set100");setCfgTopics([]);}}>
+                      100문제씩 <span className="cnt-badge">{Math.ceil(TOTAL/100)}세트</span>
+                    </button>
                     <button className={`pill ${cfgMode==="topic"?"act":""}`} onClick={()=>setCfgMode("topic")}>
                       주제 선택
                     </button>
@@ -2228,6 +2292,27 @@ function App() {
                     <div style={{marginTop:10,padding:"9px 14px",borderRadius:10,background:"rgba(248,113,113,.08)",border:"1px solid rgba(248,113,113,.25)",display:"flex",alignItems:"center",gap:8,fontSize:12.5,color:"#f87171"}}>
                       <span style={{fontSize:16}}>⏱</span>
                       <span>문제당 <strong>{timeFor(null, tLevel).limit}초</strong> 시간 제한이 적용됩니다. 시간 초과 시 자동으로 오답 처리됩니다.</span>
+                    </div>
+                  )}
+                  {cfgMode==="set100" && (
+                    <div className="topic-grid">
+                      {Array.from({length: Math.ceil(TOTAL/100)}, (_, n) => {
+                        const part = setOf(getAll(), n);
+                        const ans = progMap[cfgRound]?.answered || new Set();
+                        const d = part.filter(q => ans.has(q.id)).length;
+                        const w = part.filter(q => (wrongMap[cfgRound]||new Set()).has(q.id)).length;
+                        const pct = part.length ? Math.round(d / part.length * 100) : 0;
+                        return (
+                          <div key={n} className={`tc ${cfgSet===n?"act":""} ${pct===100?"done-tc":""}`} onClick={()=>setCfgSet(n)}>
+                            <div className="tc-name">{n+1}세트</div>
+                            <div className="tc-cnt">{n*100+1}~{n*100+part.length}번 {w>0&&<span style={{color:"var(--er)",marginLeft:4}}>오답 {w}</span>}</div>
+                            <div className="tc-prog-wrap">
+                              <div className="tc-prog-bar-bg"><div className="tc-prog-bar-fill" style={{width:pct+"%"}}></div></div>
+                              <span className="tc-prog-pct">{pct}%</span>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                   {cfgMode==="topic" && getMod()?.topics && (
@@ -2254,12 +2339,12 @@ function App() {
                   )}
                   <div className="start-row">
                     <button className="start-btn" disabled={!canStart}
-                      onClick={()=>launchQuiz(cfgRound, cfgMode, cfgTopics)}>
+                      onClick={()=>launchQuiz(cfgRound, cfgMode, cfgMode==="set100" ? [String(cfgSet)] : cfgTopics)}>
                       {canStart ? (hasResume ? `▶ 이어풀기 (${(savedSession.queueIds||[]).length-(savedSession.qidx||0)}문제 남음)` : `▶ 시작 (${cfgMode==="rnd100"?100:startCnt}문제)`) : "주제를 선택하세요"}
                     </button>
                     {hasResume && (
                       <button className="start-btn" style={{background:'var(--sf2)',color:'var(--tx2)',border:'1px solid var(--bd)',fontWeight:400}}
-                        onClick={()=>launchQuiz(cfgRound, cfgMode, cfgTopics, null, true)}>
+                        onClick={()=>launchQuiz(cfgRound, cfgMode, cfgMode==="set100" ? [String(cfgSet)] : cfgTopics, null, true)}>
                         처음부터
                       </button>
                     )}
