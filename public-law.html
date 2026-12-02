@@ -97,8 +97,9 @@ const nodeText = n => n == null || n === false || n === true ? '' : (typeof n ==
 const escHtml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 /* 오답 노트 PDF — 인쇄용 문서(HTML)를 새 창에 써 넣고 인쇄 창을 연다. 「PDF로 저장」을 고르면 파일이 된다.
-   items = [{q, no, src, unit, wrong, marked, chm:[라벨]}], opt = {title, sub, place:'under'|'end', counts} */
-function reviewDocHtml(items, opt) {
+   parts = [{title, items, place:'under'|'end'}] (OX·5지선다를 한 파일에 담으면 둘)
+   items = [{q, no, src, unit, wrong, marked, chm:[라벨]}], opt = {title, sub, counts, file} */
+function reviewDocHtml(parts, opt) {
   const NL = String.fromCharCode(10);
   const lines = s => escHtml(s).split(NL).join('<br>');
   const isMc = q => Array.isArray(q.choices) && q.choices.length > 0;
@@ -154,17 +155,23 @@ function reviewDocHtml(items, opt) {
       + (it.wrong ? '<span class="tag w">오답</span>' : '') + (it.marked ? '<span class="tag m">헷갈림</span>' : '')
       + (it.src ? '<span class="src">' + escHtml(it.src) + '</span>' : '') + '</div>';
   }
-  const end = opt.place === 'end';
-  let main = '', cur = null;
-  for (const it of items) {
-    if (it.unit !== cur) { cur = it.unit; main += '<h2 class="sec">' + escHtml(cur || '기타') + '</h2>'; }
-    main += '<section class="q">' + head(it) + body(it, !end) + '</section>';
-  }
-  let tail = '';
-  if (end) {
-    tail = '<h1 class="ah">정답 · 해설</h1>';
-    for (const it of items) tail += '<section class="q a">' + head(it) + body(it, true) + '</section>';
-  }
+  const many = parts.length > 1, ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ'];
+  let doc = '';
+  parts.forEach((pt, pi) => {
+    const end = pt.place === 'end';
+    if (many) doc += '<h1 class="part' + (pi ? ' brk' : '') + '">' + ROMAN[pi] + '. ' + escHtml(pt.title)
+      + ' <small>' + pt.items.length + '문제' + (end ? ' · 해설은 이 부분 끝에' : '') + '</small></h1>';
+    let cur = null;
+    for (const it of pt.items) {
+      if (it.unit !== cur) { cur = it.unit; doc += '<h2 class="sec">' + escHtml(cur || '기타') + '</h2>'; }
+      doc += '<section class="q">' + head(it) + body(it, !end) + '</section>';
+    }
+    if (end) {
+      doc += '<h1 class="ah">정답 · 해설' + (many ? ' — ' + escHtml(pt.title) : '') + '</h1>';
+      for (const it of pt.items) doc += '<section class="q a">' + head(it) + body(it, true) + '</section>';
+    }
+  });
+  const anyEnd = parts.some(p => p.place === 'end');
   const css = `
 @page { size: A4; margin: 15mm 14mm 17mm; @bottom-center { content: counter(page) " / " counter(pages); font: 8.5pt 'Noto Sans KR', sans-serif; color: #8a9099; } }
 * { box-sizing: border-box; }
@@ -180,6 +187,9 @@ body { margin: 0; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Go
 .cover .cnt { margin-top: 6pt; display: flex; gap: 8pt; flex-wrap: wrap; font-size: 9.5pt; }
 .cover .cnt span { background: #f1f3f6; border-radius: 4pt; padding: 2pt 8pt; }
 .legend { font-size: 8.8pt; color: #5d6773; margin: 4pt 0 10pt; }
+h1.part { font-family: 'Noto Serif KR', serif; font-size: 15pt; color: #fff; background: #20304a; border-radius: 4pt; padding: 5pt 11pt; margin: 12pt 0 4pt; }
+h1.part small { font-family: 'Noto Sans KR', sans-serif; font-size: 9pt; font-weight: 500; opacity: .85; margin-left: 6pt; }
+h1.part.brk { break-before: page; margin-top: 0; }
 h2.sec { font-family: 'Noto Serif KR', serif; font-size: 12.5pt; color: #20304a; margin: 16pt 0 7pt; padding: 3pt 0 3pt 8pt;
   border-left: 4pt solid #20304a; background: #f3f5f8; break-after: avoid; }
 h1.ah { break-before: page; font-family: 'Noto Serif KR', serif; font-size: 16pt; border-bottom: 2pt solid #20304a; padding-bottom: 5pt; }
@@ -212,9 +222,9 @@ section.q { border: 0.8pt solid #d5dae1; border-radius: 5pt; padding: 8pt 11pt 9
     + '<div class="bar"><button onclick="window.print()">PDF로 저장 / 인쇄</button><span>인쇄 창의 대상에서 「PDF로 저장」을 고르면 파일로 남습니다.</span></div>'
     + '<div class="wrap"><div class="cover"><h1>' + escHtml(opt.title) + '</h1><div class="sub">' + escHtml(opt.sub) + '</div>'
     + '<div class="cnt">' + opt.counts.map(c => '<span>' + escHtml(c) + '</span>').join('') + '</div></div>'
-    + '<div class="legend">' + (end ? '문제만 먼저 싣고 정답·해설은 맨 뒤에 모았습니다. ' : '')
+    + '<div class="legend">' + (anyEnd ? '「맨 뒤에 모아」를 고른 부분은 문제만 먼저 싣고 정답·해설을 그 부분 끝에 모았습니다. ' : '')
     + '<span class="tag w">오답</span> 틀린 문제 · <span class="tag m">헷갈림</span> 헷갈림으로 표시한 문제·지문 · <span class="tag ok">정답</span> 정답 선지 · ○× 지문의 옳고 그름</div>'
-    + main + tail + '</div>'
+    + doc + '</div>'
     + '<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 400); });</' + 'script>'
     + '</body></html>';
 }
@@ -1375,7 +1385,9 @@ function App() {
   const [archFilter,  setArchFilter]  = useState("wrong");
   // 오답·헷갈림 모아 보기 — 날짜 기록과 고른 범위
   const [dayLog, setDayLog] = useState({});   // { 'YYYY-MM-DD': { a: Set(푼 문항), w: Set(틀린 문항) } }
-  const [rv, setRv] = useState({ scope: 'today', date: '', topics: [], kind: 'both', round: 'all', limit: 0, place: 'under', show: false });
+  const [rv, setRv] = useState({ scope: 'today', date: '', topics: [], kind: 'both', round: 'all', limit: 0,
+    form: 'cur', placeOx: 'under', placeMc: 'under', show: false });
+  const [rvOther, setRvOther] = useState({});  // 짝 모듈(OX ↔ 5지)의 문항·기록 { ox|mc: { items, recs } }
 
   // ── 피드백
   const [archRound,   setArchRound]   = useState(1);
@@ -1732,7 +1744,7 @@ function App() {
   }
 
   // 문제 머리의 출처 표시(회차·번호). PDF 도 같은 글을 쓴다(nodeText).
-  function srcNode(cur) {
+  function srcNode(cur, __mid = activeModule) {
                         const id = String(cur.id);
                         const ssMatch = id.match(/^SS([가-힣a-zA-Z]*\d+)\.(.+)$/);              const v15Match = id.match(/^15V(\d+)\.(.+)$/);
                         const numMatch = id.match(/^(M?\d+)\.(.+)$/);   // 모의편은 번호 앞에 M (기출편과 번호가 겹친다)
@@ -1746,7 +1758,7 @@ function App() {
                           return (<><span style={{color:"var(--red,#e05252)",fontWeight:600}}>{v15yr}</span><span>{`.${v15Match[2]}`}</span></>);
                         }
                         if (numMatch) {
-                          const yr = ({"헌법": EXAM_YEAR_헌법, "행정법총론": EXAM_YEAR_행정법총론, "행정법각론": EXAM_YEAR_행정법각론}[activeModule] || {})[numMatch[1]] || "";
+                          const yr = ({"헌법": EXAM_YEAR_헌법, "행정법총론": EXAM_YEAR_행정법총론, "행정법각론": EXAM_YEAR_행정법각론}[__mid] || {})[numMatch[1]] || "";
                           return (<>{yr && <span style={{color:"var(--blue)",fontWeight:600}}>{yr}</span>}<span>{id}</span></>);
                         }
                         return <span>{id}</span>;
@@ -1763,27 +1775,86 @@ function App() {
     sw(K_DAYS(uid, activeModule), plain);
     _fbsw(fbPath.day(toSafeId(uid), activeModule, d), { a: [...a], w: [...w] });
   }
-  // 고른 범위의 오답·헷갈림 문제 → { pool, W, M, chm, dates }
-  function rvPool() {
-    const mod = getMod(); const all = mod ? mod.getData() : [];
+  // ── 형식(OX·5지선다) ─ 짝 모듈이거나(채권총론 ↔ 채권총론5지) 한 모듈의 두 방식(상법 기말대비·전체)
+  const rvIsFin = () => typeof isFinMod === 'function' && isFinMod(activeModule);
+  function rvForms() {
+    const m = getMod(); if (!m) return [];
+    if (rvIsFin()) return [{ key: 'ox', mid: activeModule, fin: 'ox' }, { key: 'mc', mid: activeModule, fin: 'mc' }];
+    const bm = MODULE_REGISTRY.find(x => x.id === (m.parent || m.id));
+    if (bm && bm.mc5) return [{ key: 'ox', mid: bm.id }, { key: 'mc', mid: bm.mc5 }];
+    const d0 = (m.getData() || [])[0];
+    return [{ key: d0 && d0.choices ? 'mc' : 'ox', mid: activeModule }];
+  }
+  function rvCurForm() {
+    if (rvIsFin()) return FIN_MODE === 'mc' ? 'mc' : 'ox';
+    const fs = rvForms(), m = getMod();
+    return fs.length === 1 ? fs[0].key : (m && m.parent ? 'mc' : 'ox');
+  }
+  const rvCurRecs = () => ({ wrong: wrongMap, marked: markedMap, chm: chMarkMap, days: dayLog });
+  // 짝 모듈의 기록 — 이 기기 저장본이 있으면 그것(방금 푼 것까지 들어 있다), 없으면 Firebase 캐시
+  async function rvLoadRecs(mid) {
+    const S = (await fbStats(toSafeId(uid)))[mid] || {};
+    const R = { wrong: {}, marked: {}, chm: {}, days: {} };
+    for (const r of ROUNDS) {
+      R.wrong[r]  = new Set((await gr(K_WRONG(uid, mid, r), null))  || S[`wrong_${r}`]  || []);
+      R.marked[r] = new Set((await gr(K_MARKED(uid, mid, r), null)) || S[`marked_${r}`] || []);
+      R.chm[r]    = new Set((await gr(K_CHMARK(uid, mid, r), null)) || S[`chmark_${r}`] || []);
+    }
+    const dl = (await gr(K_DAYS(uid, mid), null)) || S.days || {};
+    for (const [d, v] of Object.entries(dl)) R.days[d] = { a: new Set((v && v.a) || []), w: new Set((v && v.w) || []) };
+    return R;
+  }
+  useEffect(() => {
+    if (screen !== 'archive' || !uid || !activeModule || rvIsFin()) { setRvOther({}); return; }
+    const other = rvForms().filter(f => f.mid !== activeModule);
+    if (!other.length) { setRvOther({}); return; }
+    let 취소 = false;
+    (async () => {
+      const o = {};
+      for (const f of other) {
+        try {
+          await ensureModuleData(f.mid);
+          const m = MODULE_REGISTRY.find(x => x.id === f.mid);
+          o[f.key] = { items: m ? m.getData() : [], recs: await rvLoadRecs(f.mid) };
+        } catch {}
+      }
+      if (!취소) setRvOther(o);
+    })();
+    return () => { 취소 = true; };
+  }, [screen, activeModule, uid]);
+  // 고른 형식들 → [{ key, title, mid, items, recs }]
+  function rvSources() {
+    const fs = rvForms(), cur = rvCurForm();
+    const want = rv.form === 'both' ? fs.map(f => f.key) : [rv.form === 'cur' || !fs.some(f => f.key === rv.form) ? cur : rv.form];
+    return fs.filter(f => want.includes(f.key)).map(f => {
+      let items, recs;
+      if (f.fin) { items = FIN_RAW(f.mid, f.fin).map(q => ({ ...q, topic: FIN_AXIS === 'unit' ? q.unit : q.round })); recs = rvCurRecs(); }
+      else if (f.mid === activeModule) { items = getMod().getData(); recs = rvCurRecs(); }
+      else { const o = rvOther[f.key]; if (!o) return null; items = o.items; recs = o.recs; }
+      return { key: f.key, title: f.key === 'mc' ? '5지선다' : 'OX', mid: f.mid, fin: f.fin, items, recs };
+    }).filter(Boolean);
+  }
+  // 한 형식에서 고른 범위의 오답·헷갈림 문제 → { pool, W, M, chm, dates }
+  function rvPoolOf(src) {
+    const all = src.items || [], RC = src.recs, dayL = RC.days || {};
     const rounds = rv.round === 'all' ? ROUNDS : [rv.round];
     const W = new Set(), M = new Set(), chm = {};
     for (const r of rounds) {
-      for (const x of (markedMap[r] || [])) M.add(x);
-      for (const k of (chMarkMap[r] || [])) { const i = k.lastIndexOf('|'); const id = k.slice(0, i); (chm[id] = chm[id] || new Set()).add(k.slice(i + 1)); }
+      for (const x of (RC.marked[r] || [])) M.add(x);
+      for (const k of (RC.chm[r] || [])) { const i = k.lastIndexOf('|'); const id = k.slice(0, i); (chm[id] = chm[id] || new Set()).add(k.slice(i + 1)); }
     }
-    const dates = Object.keys(dayLog).filter(d => dayLog[d].a.size).sort().reverse();
+    const dates = Object.keys(dayL).filter(d => dayL[d].a.size).sort().reverse();
     let scope = null;
     if (rv.scope === 'today' || rv.scope === 'date') {
       const d = rv.scope === 'today' ? dayKey() : (rv.date || dates[0] || '');
-      const e = dayLog[d] || { a: new Set(), w: new Set() };
+      const e = dayL[d] || { a: new Set(), w: new Set() };
       scope = new Set([...e.a].map(String));
       for (const x of e.w) W.add(x);
     } else {
-      for (const r of rounds) for (const x of (wrongMap[r] || [])) W.add(x);
+      for (const r of rounds) for (const x of (RC.wrong[r] || [])) W.add(x);
     }
     const last = {};
-    for (const d of Object.keys(dayLog).sort()) for (const x of dayLog[d].a) last[String(x)] = d;
+    for (const d of Object.keys(dayL).sort()) for (const x of dayL[d].a) last[String(x)] = d;
     let pool = all.filter(q => {
       const id = String(q.id);
       if (scope && !scope.has(id)) return false;
@@ -1797,36 +1868,50 @@ function App() {
         .slice(0, rv.limit).map(q => q.id));
       pool = pool.filter(q => keep.has(q.id));
     }
-    return { pool, W, M, chm, dates };
+    const isW = q => W.has(q.id) || W.has(String(q.id)), isM = q => M.has(q.id) || M.has(String(q.id)) || !!chm[String(q.id)];
+    return { pool, W, M, chm, dates, nW: pool.filter(isW).length, nM: pool.filter(isM).length, isW, isM };
+  }
+  // 카드가 쓰는 모음: 형식마다 풀 + 날짜 목록(형식들 합)
+  function rvPool() {
+    const srcs = rvSources().map(s => ({ ...s, ...rvPoolOf(s) }));
+    const dates = [...new Set(srcs.flatMap(s => s.dates))].sort().reverse();
+    const dayInfo = d => srcs.reduce((acc, s) => { const e = (s.recs.days || {})[d]; if (e) { acc.a += e.a.size; acc.w += e.w.size; } return acc; }, { a: 0, w: 0 });
+    return { srcs, dates, dayInfo, n: srcs.reduce((a, s) => a + s.pool.length, 0),
+      nW: srcs.reduce((a, s) => a + s.nW, 0), nM: srcs.reduce((a, s) => a + s.nM, 0) };
   }
   function rvScopeLabel(R) {
     const mod = getMod();
     const base = rv.scope === 'today' ? `오늘(${dayKey()}) 푼 문제` : rv.scope === 'date' ? `${rv.date || R.dates[0] || '-'} 푼 문제`
       : rv.scope === 'topic' ? (rv.topics.length ? rv.topics.map(t => (mod?.topics.find(x => x.key === t) || {}).label || t).join(' · ') : '전체 단원') : '전체 기록';
     const kind = rv.kind === 'wrong' ? '오답' : rv.kind === 'marked' ? '헷갈림' : '오답·헷갈림';
-    return `${base} · ${kind}` + (rv.round === 'all' ? '' : ` · ${rv.round}회독`) + (rv.limit ? ` · 최근 ${rv.limit}문제` : '');
+    return `${base} · ${kind}` + (rv.round === 'all' ? '' : ` · ${rv.round}회독`) + (rv.limit ? ` · 형식마다 최근 ${rv.limit}문제` : '');
   }
-  function openReviewPdf(R) {
+  // 한 형식의 문항 → PDF 항목(단원 순으로 묶음)
+  function rvItems(s) {
     const mod = getMod();
-    // 단원(문항이 unit 을 들고 있으면 그것 — 상법 기말대비·전체는 회차축일 때도 단원으로 묶는다) 순서로 모은다
     const UT = q => q.unit && typeof SANG_TOPICS_OX !== 'undefined' ? SANG_TOPICS_OX : (mod?.topics || []);
     const ukey = q => q.unit && typeof SANG_TOPICS_OX !== 'undefined' ? q.unit : q.topic;
     const uord = q => { const i = UT(q).findIndex(t => t.key === ukey(q)); return i < 0 ? 999 : i; };
     const ulab = q => (UT(q).find(t => t.key === ukey(q)) || {}).label || ukey(q) || '기타';
-    const pos = new Map(R.pool.map((q, i) => [q.id, i]));
-    const sorted = [...R.pool].sort((a, b) => uord(a) - uord(b) || pos.get(a.id) - pos.get(b.id));
-    const items = sorted.map((q0, i) => {
-      const q = applyEdit(q0), id = String(q.id);
-      let src = ''; try { src = nodeText(srcNode(q)); } catch {}
-      return { q, no: i + 1, src, unit: ulab(q),
-        wrong: R.W.has(q.id) || R.W.has(id), marked: R.M.has(q.id) || R.M.has(id) || !!R.chm[id],
-        chm: R.chm[id] ? [...R.chm[id]] : [] };
+    const pos = new Map(s.pool.map((q, i) => [q.id, i]));
+    const sorted = [...s.pool].sort((a, b) => uord(a) - uord(b) || pos.get(a.id) - pos.get(b.id));
+    return sorted.map((q0, i) => {
+      const q = s.mid === activeModule ? applyEdit(q0) : q0, id = String(q.id);
+      let src = q.examSource || ''; if (!src) { try { src = nodeText(srcNode(q, s.mid)); } catch {} }
+      return { q, no: i + 1, src, unit: ulab(q), wrong: s.isW(q), marked: s.isM(q), chm: s.chm[id] ? [...s.chm[id]] : [] };
     });
-    const nW = items.filter(x => x.wrong).length, nM = items.filter(x => x.marked).length;
-    const label = rvScopeLabel(R);
-    const html = reviewDocHtml(items, { title: `${mod?.label || activeModule} 오답 노트`, sub: label + ' · 만든 날 ' + dayKey(),
-      counts: [`${items.length}문제`, `오답 ${nW}`, `헷갈림 ${nM}`], place: rv.place,
-      file: `오답노트_${mod?.label || activeModule}_${dayKey()}` });
+  }
+  // which: 'ox' | 'mc' | 'all'
+  function openReviewPdf(R, which) {
+    const mod = getMod(), base = (mod?.label || activeModule).replace(/ · 5지선다$/, '');
+    const srcs = R.srcs.filter(s => which === 'all' || s.key === which).filter(s => s.pool.length);
+    if (!srcs.length) return;
+    const parts = srcs.map(s => ({ title: s.title, items: rvItems(s), place: s.key === 'mc' ? rv.placeMc : rv.placeOx }));
+    const nW = parts.reduce((a, p) => a + p.items.filter(x => x.wrong).length, 0), nM = parts.reduce((a, p) => a + p.items.filter(x => x.marked).length, 0);
+    const form = srcs.length > 1 ? 'OX·5지선다' : srcs[0].title;
+    const html = reviewDocHtml(parts, { title: `${base} 오답 노트 · ${form}`, sub: rvScopeLabel(R) + ' · 만든 날 ' + dayKey(),
+      counts: [...parts.map(p => `${p.title} ${p.items.length}문제`), `오답 ${nW}`, `헷갈림 ${nM}`],
+      file: `오답노트_${base}_${form}_${dayKey()}` });
     const w = window.open('', '_blank');
     if (!w) { alert('새 창을 열 수 없습니다. 팝업 차단을 풀고 다시 눌러 주세요.'); return; }
     w.document.open(); w.document.write(html); w.document.close();
@@ -2901,16 +2986,28 @@ function App() {
                         {/* ── 오답·헷갈림 모아 보기 · PDF ── */}
             {(() => {
               const R = rvPool(); const mod = getMod();
-              const nW = R.pool.filter(q => R.W.has(q.id) || R.W.has(String(q.id))).length;
-              const nM = R.pool.filter(q => R.M.has(q.id) || R.M.has(String(q.id)) || R.chm[String(q.id)]).length;
+              const fs = rvForms(), two = fs.length > 1;
               const set = p => setRv(o => ({ ...o, ...p }));
               const pill = (on, lb, fn, cls = '') => <button key={lb} className={`pill ${cls} ${on ? 'act' : ''}`} onClick={fn}>{lb}</button>;
+              const curKey = rvCurForm();
+              const curSrc = R.srcs.find(s => s.mid === activeModule && (!s.fin || s.key === curKey));
+              const hasOx = R.srcs.some(s => s.key === 'ox'), hasMc = R.srcs.some(s => s.key === 'mc');
+              const formName = k => k === 'mc' ? '5지선다' : 'OX';
+              const loading = two && !rvIsFin() && R.srcs.length < (rv.form === 'both' ? 2 : 1);
               return (
                 <div className="card" style={{marginBottom:16}}>
                   <div className="card-title" style={{marginBottom:6}}>📚 오답·헷갈림 모아 보기 · PDF</div>
                   <div style={{fontSize:12,color:"var(--tx3)",marginBottom:10,lineHeight:1.6}}>
                     범위를 고르면 그 안에서 틀렸거나 헷갈림으로 표시한 문제만 모읍니다. 날짜별 기록은 이 기능을 넣은 날(2026-12-02)부터 쌓입니다.
                   </div>
+                  {two && (
+                    <div className="rv-row"><span className="rv-lb">형식</span><div className="pill-row">
+                      {pill(rv.form==='cur', `지금 보는 것(${formName(curKey)})`, ()=>set({form:'cur'}))}
+                      {pill(rv.form==='ox','OX',()=>set({form:'ox'}))}
+                      {pill(rv.form==='mc','5지선다',()=>set({form:'mc'}))}
+                      {pill(rv.form==='both','OX + 5지선다',()=>set({form:'both'}))}
+                    </div></div>
+                  )}
                   <div className="rv-row"><span className="rv-lb">범위</span><div className="pill-row">
                     {pill(rv.scope==='today','오늘',()=>set({scope:'today'}))}
                     {pill(rv.scope==='date','날짜 고르기',()=>set({scope:'date', date: rv.date || R.dates[0] || ''}))}
@@ -2921,7 +3018,7 @@ function App() {
                     <div className="rv-row"><span className="rv-lb">날짜</span>
                       {R.dates.length ? (
                         <select className="rv-sel" value={rv.date || R.dates[0]} onChange={e=>set({date:e.target.value})}>
-                          {R.dates.map(d => <option key={d} value={d}>{d} · {dayLog[d].a.size}문제 풂 · 오답 {dayLog[d].w.size}</option>)}
+                          {R.dates.map(d => { const di = R.dayInfo(d); return <option key={d} value={d}>{d} · {di.a}문제 풂 · 오답 {di.w}</option>; })}
                         </select>
                       ) : <span style={{fontSize:12,color:"var(--tx3)"}}>아직 날짜 기록이 없습니다.</span>}
                     </div>
@@ -2946,41 +3043,68 @@ function App() {
                     {pill(rv.limit===50,'최근 50',()=>set({limit:50}))}
                     {pill(rv.limit===100,'최근 100',()=>set({limit:100}))}
                   </div></div>
-                  <div className="rv-row"><span className="rv-lb">PDF 해설</span><div className="pill-row">
-                    {pill(rv.place==='under','문제 바로 아래',()=>set({place:'under'}))}
-                    {pill(rv.place==='end','맨 뒤에 모아(스스로 풀기)',()=>set({place:'end'}))}
-                  </div></div>
+                  {hasOx && (
+                    <div className="rv-row"><span className="rv-lb">OX 해설</span><div className="pill-row">
+                      {pill(rv.placeOx==='under','문제 바로 아래',()=>set({placeOx:'under'}))}
+                      {pill(rv.placeOx==='end','맨 뒤에 모아(스스로 풀기)',()=>set({placeOx:'end'}))}
+                    </div></div>
+                  )}
+                  {hasMc && (
+                    <div className="rv-row"><span className="rv-lb">5지 해설</span><div className="pill-row">
+                      {pill(rv.placeMc==='under','선지 바로 아래',()=>set({placeMc:'under'}))}
+                      {pill(rv.placeMc==='end','맨 뒤에 모아(스스로 풀기)',()=>set({placeMc:'end'}))}
+                    </div></div>
+                  )}
                   <div style={{fontSize:13,margin:"10px 0 8px",color:"var(--tx2)"}}>
-                    <b style={{color:"var(--gold)"}}>{R.pool.length}문제</b> · 오답 {nW} · 헷갈림 {nM}
-                    <span style={{color:"var(--tx3)",fontSize:11,marginLeft:6}}>{rvScopeLabel(R)}</span>
+                    <b style={{color:"var(--gold)"}}>{R.n}문제</b>
+                    {R.srcs.length > 1 && <> ({R.srcs.map(s => `${s.title} ${s.pool.length}`).join(' · ')})</>}
+                    {' '}· 오답 {R.nW} · 헷갈림 {R.nM}
+                    {loading && <span style={{color:"var(--tx3)",fontSize:11,marginLeft:6}}>짝 형식 기록 불러오는 중…</span>}
+                    <div style={{color:"var(--tx3)",fontSize:11,marginTop:2}}>{rvScopeLabel(R)}</div>
                   </div>
                   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                    <button className="retry-btn" style={{flex:1,margin:0}} disabled={!R.pool.length}
-                      onClick={()=>launchQuiz(cfgRound,"review",R.pool.map(q=>String(q.id)),null,true)}>▶ 이 문제들 풀기</button>
-                    <button className="retry-btn mk" style={{flex:1,margin:0}} disabled={!R.pool.length}
+                    <button className="retry-btn" style={{flex:1,margin:0}} disabled={!curSrc || !curSrc.pool.length}
+                      onClick={()=>launchQuiz(cfgRound,"review",curSrc.pool.map(q=>String(q.id)),null,true)}>
+                      ▶ 풀기{R.srcs.length > 1 && curSrc ? ` (${curSrc.title} ${curSrc.pool.length})` : ''}</button>
+                    <button className="retry-btn mk" style={{flex:1,margin:0}} disabled={!R.n}
                       onClick={()=>set({show:!rv.show})}>{rv.show ? '▲ 목록 접기' : '📋 목록 보기'}</button>
-                    <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
-                      disabled={!R.pool.length} onClick={()=>openReviewPdf(R)}>📄 PDF로 저장</button>
                   </div>
-                  {rv.show && R.pool.length > 0 && (
+                  <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
+                    {R.srcs.length > 1 ? (<>
+                      {R.srcs.map(s => (
+                        <button key={s.key} className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
+                          disabled={!s.pool.length} onClick={()=>openReviewPdf(R, s.key)}>📄 {s.title} PDF ({s.pool.length})</button>
+                      ))}
+                      <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.14)",fontWeight:700}}
+                        disabled={!R.n} onClick={()=>openReviewPdf(R, 'all')}>📄 한 파일로 (OX + 5지)</button>
+                    </>) : (
+                      <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
+                        disabled={!R.n} onClick={()=>openReviewPdf(R, 'all')}>📄 PDF로 저장</button>
+                    )}
+                  </div>
+                  {rv.show && R.n > 0 && (
                     <div style={{marginTop:12}}>
-                      {R.pool.map((q0, i) => {
-                        const q = applyEdit(q0), id = String(q.id), k = 'rv-' + id;
-                        const isW = R.W.has(q.id) || R.W.has(id), isM = R.M.has(q.id) || R.M.has(id) || !!R.chm[id];
-                        let src = ''; try { src = nodeText(srcNode(q)); } catch {}
-                        return (
-                          <div key={id} className={`arch-item ${archExp[k]?"exp":""} ${isM&&!isW?"mk-item":""}`}
-                            onClick={()=>setArchExp(p=>({...p,[k]:!p[k]}))}>
-                            <div className="arch-q" style={{whiteSpace:"pre-line"}}>{i+1}. {String(q.question||"").split("§").map(x => x.trim()).join(String.fromCharCode(10))}</div>
-                            {q.choices && <div className="arch-q" style={{whiteSpace:"pre-line",fontSize:12.5}}>{q.choices.map(c => c[0] + ' ' + c[1]).join(String.fromCharCode(10))}</div>}
-                            <div className="arch-ans">정답: {q.choices ? mcAns(q) : (q.answer?"○ 옳은 지문":"× 틀린 지문")}</div>
-                            {src && <span className="arch-tag">{src}</span>}
-                            {isW&&<span className="arch-tag">오답</span>}
-                            {isM&&<span className="arch-tag mk">🔖 헷갈림{R.chm[id] ? ' ' + [...R.chm[id]].join('') : ''}</span>}
-                            <div className="arch-exp">{q.explanation}</div>
-                          </div>
-                        );
-                      })}
+                      {R.srcs.map(s => (
+                        <div key={s.key}>
+                          {R.srcs.length > 1 && <div style={{fontSize:13,fontWeight:700,color:"var(--gold)",margin:"10px 0 6px"}}>{s.title} · {s.pool.length}문제</div>}
+                          {rvItems(s).map(it => {
+                            const q = it.q, id = String(q.id), k = 'rv-' + s.key + '-' + id;
+                            return (
+                              <div key={k} className={`arch-item ${archExp[k]?"exp":""} ${it.marked&&!it.wrong?"mk-item":""}`}
+                                onClick={()=>setArchExp(p=>({...p,[k]:!p[k]}))}>
+                                <div className="arch-q" style={{whiteSpace:"pre-line"}}>{it.no}. {String(q.question||"").split("§").map(x => x.trim()).join(String.fromCharCode(10))}</div>
+                                {q.choices && <div className="arch-q" style={{whiteSpace:"pre-line",fontSize:12.5}}>{q.choices.map(c => c[0] + ' ' + c[1]).join(String.fromCharCode(10))}</div>}
+                                <div className="arch-ans">정답: {q.choices ? mcAns(q) : (q.answer?"○ 옳은 지문":"× 틀린 지문")}</div>
+                                <span className="arch-tag">{it.unit}</span>
+                                {it.src && <span className="arch-tag">{it.src}</span>}
+                                {it.wrong&&<span className="arch-tag">오답</span>}
+                                {it.marked&&<span className="arch-tag mk">🔖 헷갈림{it.chm.length ? ' ' + it.chm.join('') : ''}</span>}
+                                <div className="arch-exp">{q.explanation}</div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
