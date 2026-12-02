@@ -87,6 +87,138 @@ const fbPath = {
   session:   (uid,mid)       => `${SUBJECT_NS}/users/${uid}/stats/${mid}/session`,
 };
 
+/* ── 날짜 기록(오답·헷갈림 모아 보기·PDF) ── */
+fbPath.day = (uid,mid,d) => `users/${uid}/stats/${mid}/days/${d}`;
+const K_DAYS = (uid,mid) => `hub_${uid}_${mid}_days`;
+const dayKey = (t = new Date()) => { const p = n => String(n).padStart(2,'0'); return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`; };
+// JSX 조각 → 글(출처 표시를 PDF 에 옮길 때)
+const nodeText = n => n == null || n === false || n === true ? '' : (typeof n === 'string' || typeof n === 'number') ? String(n)
+  : Array.isArray(n) ? n.map(nodeText).filter(Boolean).join(' ') : (n.props ? nodeText(n.props.children) : '');
+const escHtml = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* 오답 노트 PDF — 인쇄용 문서(HTML)를 새 창에 써 넣고 인쇄 창을 연다. 「PDF로 저장」을 고르면 파일이 된다.
+   items = [{q, no, src, unit, wrong, marked, chm:[라벨]}], opt = {title, sub, place:'under'|'end', counts} */
+function reviewDocHtml(items, opt) {
+  const NL = String.fromCharCode(10);
+  const lines = s => escHtml(s).split(NL).join('<br>');
+  const isMc = q => Array.isArray(q.choices) && q.choices.length > 0;
+  const okSet = q => new Set(q.answer == null ? [] : q.answer === '' ? q.choices.map(c => c[0]) : [...String(q.answer)]);
+  const expParas = s => String(s || '').split(/\n?▸\s*/).map(x => x.trim()).filter(Boolean)
+    .map(x => '<p>' + lines(x) + '</p>').join('');
+  const oxMark = v => v ? '<b class="o">○</b>' : '<b class="x">×</b>';
+  function body(it, withAns) {
+    const q = it.q;
+    const parts = String(q.question || '').split('§').map(x => x.trim());
+    let h = '';
+    if (isMc(q)) {
+      const stem = parts[0], box = parts[1] || '';
+      const ex = splitExp(q.explanation);
+      h += '<div class="stem">' + lines(stem) + '</div>';
+      if (box) {
+        h += '<div class="bogi">';
+        for (const ln of box.split(/\n(?=[ㄱ-ㅎ]\.\s?)/)) {
+          const lab = (ln.match(/^([ㄱ-ㅎ])\./) || [])[1];
+          const e = lab && ex.byLabel[lab];
+          h += '<div class="bl' + (it.chm.includes(lab) ? ' chm' : '') + '">' + lines(ln.trim())
+            + (it.chm.includes(lab) ? ' <span class="tag m">헷갈림</span>' : '') + '</div>';
+          if (withAns && e) h += '<div class="cx">' + oxMark(e.ox === 'O') + ' ' + lines(e.text || '') + '</div>';
+        }
+        h += '</div>';
+      }
+      const ok = okSet(q);
+      h += '<div class="chs">';
+      for (const [c, t] of q.choices) {
+        const e = !box && ex.byLabel[c];
+        const right = withAns && ok.has(c);
+        h += '<div class="ch' + (right ? ' ok' : '') + (it.chm.includes(c) ? ' chm' : '') + '"><span class="cn">' + escHtml(c) + '</span><span>'
+          + lines(t) + (right ? ' <span class="tag ok">정답</span>' : '') + (it.chm.includes(c) ? ' <span class="tag m">헷갈림</span>' : '') + '</span></div>';
+        if (withAns && e) h += '<div class="cx">' + oxMark(e.ox === 'O') + ' ' + lines(e.text || '') + '</div>';
+      }
+      h += '</div>';
+      if (withAns) {
+        h += '<div class="ans">정답 ' + escHtml(mcAns(q)) + '</div>';
+        if (ex.rest) h += '<div class="exp">' + expParas(ex.rest) + '</div>';
+      }
+    } else {
+      if (parts.length > 1) h += '<div class="fact">' + lines(parts.slice(0, -1).join(NL)) + '</div>';
+      h += '<div class="stem">' + lines(parts[parts.length - 1]) + '</div>';
+      if (withAns) {
+        h += '<div class="ans">정답 ' + (q.answer ? '<b class="o">○ 옳은 지문</b>' : '<b class="x">× 틀린 지문</b>') + '</div>';
+        if (q.explanation) h += '<div class="exp">' + expParas(q.explanation) + '</div>';
+      }
+    }
+    return h;
+  }
+  function head(it) {
+    return '<div class="qh"><span class="no">' + it.no + '</span>'
+      + (it.wrong ? '<span class="tag w">오답</span>' : '') + (it.marked ? '<span class="tag m">헷갈림</span>' : '')
+      + (it.src ? '<span class="src">' + escHtml(it.src) + '</span>' : '') + '</div>';
+  }
+  const end = opt.place === 'end';
+  let main = '', cur = null;
+  for (const it of items) {
+    if (it.unit !== cur) { cur = it.unit; main += '<h2 class="sec">' + escHtml(cur || '기타') + '</h2>'; }
+    main += '<section class="q">' + head(it) + body(it, !end) + '</section>';
+  }
+  let tail = '';
+  if (end) {
+    tail = '<h1 class="ah">정답 · 해설</h1>';
+    for (const it of items) tail += '<section class="q a">' + head(it) + body(it, true) + '</section>';
+  }
+  const css = `
+@page { size: A4; margin: 15mm 14mm 17mm; @bottom-center { content: counter(page) " / " counter(pages); font: 8.5pt 'Noto Sans KR', sans-serif; color: #8a9099; } }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; font-size: 10.4pt; line-height: 1.72;
+  color: #1d232b; background: #fff; word-break: keep-all; overflow-wrap: anywhere; }
+.bar { position: sticky; top: 0; background: #20304a; color: #fff; padding: 10px 16px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 2; }
+.bar button { background: #f0c060; color: #1d232b; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.wrap { max-width: 182mm; margin: 0 auto; padding: 14px 14px 40px; }
+.cover { border-bottom: 2.5pt solid #20304a; padding-bottom: 9pt; margin-bottom: 6pt; }
+.cover h1 { font-family: 'Noto Serif KR', serif; font-size: 20pt; margin: 0 0 3pt; letter-spacing: -0.3pt; }
+.cover .sub { color: #4a5563; font-size: 10pt; }
+.cover .cnt { margin-top: 6pt; display: flex; gap: 8pt; flex-wrap: wrap; font-size: 9.5pt; }
+.cover .cnt span { background: #f1f3f6; border-radius: 4pt; padding: 2pt 8pt; }
+.legend { font-size: 8.8pt; color: #5d6773; margin: 4pt 0 10pt; }
+h2.sec { font-family: 'Noto Serif KR', serif; font-size: 12.5pt; color: #20304a; margin: 16pt 0 7pt; padding: 3pt 0 3pt 8pt;
+  border-left: 4pt solid #20304a; background: #f3f5f8; break-after: avoid; }
+h1.ah { break-before: page; font-family: 'Noto Serif KR', serif; font-size: 16pt; border-bottom: 2pt solid #20304a; padding-bottom: 5pt; }
+section.q { border: 0.8pt solid #d5dae1; border-radius: 5pt; padding: 8pt 11pt 9pt; margin: 0 0 9pt; }
+.qh, .stem, .fact { break-after: avoid; } .ch, .cx, .bl, .ans, .exp p { break-inside: avoid; }
+.qh { display: flex; align-items: center; gap: 5pt; margin-bottom: 5pt; font-size: 8.8pt; color: #5d6773; flex-wrap: wrap; }
+.no { font-family: 'Noto Serif KR', serif; font-weight: 700; font-size: 11.5pt; color: #20304a; min-width: 18pt; }
+.src { margin-left: auto; color: #6b7480; }
+.tag { display: inline-block; font-size: 8pt; font-weight: 700; border-radius: 3pt; padding: 0 5pt; line-height: 1.6; vertical-align: 1pt; }
+.tag.w { background: #fde4e4; color: #b42318; } .tag.m { background: #ede5fb; color: #5b34a8; } .tag.ok { background: #e1f3e6; color: #1a7f37; }
+.fact { background: #f5f7f9; border-left: 2.5pt solid #9aa6b3; padding: 5pt 9pt; margin: 0 0 6pt; font-size: 9.8pt; }
+.stem { font-weight: 500; }
+.bogi { border: 0.7pt solid #c9d0d8; border-radius: 4pt; padding: 4pt 9pt; margin: 6pt 0; font-size: 10pt; }
+.bl { padding: 1.5pt 0; }
+.chs { margin-top: 5pt; }
+.ch { display: grid; grid-template-columns: 15pt 1fr; padding: 1.5pt 0; }
+.ch .cn { color: #4a5563; }
+.ch.ok { color: #14632c; font-weight: 600; }
+.chm { background: #f6f1fe; border-radius: 3pt; }
+.cx { margin: 1pt 0 4pt 15pt; padding: 2pt 7pt; font-size: 9.2pt; line-height: 1.62; color: #39424d; border-left: 1.6pt solid #d9dee5; background: #fbfbfa; }
+.o { color: #1a7f37; } .x { color: #c62828; }
+.ans { margin-top: 6pt; font-size: 9.8pt; font-weight: 700; color: #20304a; }
+.exp { margin-top: 4pt; padding-top: 5pt; border-top: 0.7pt dashed #c9d0d8; font-size: 9.3pt; line-height: 1.66; color: #343c46; }
+.exp p { margin: 0 0 3pt; }
+@media print { .bar { display: none; } .wrap { max-width: none; padding: 0; } }`;
+  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<title>' + escHtml(opt.file) + '</title>'
+    + '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">'
+    + '<style>' + css + '</sty' + 'le></head><body>'
+    + '<div class="bar"><button onclick="window.print()">PDF로 저장 / 인쇄</button><span>인쇄 창의 대상에서 「PDF로 저장」을 고르면 파일로 남습니다.</span></div>'
+    + '<div class="wrap"><div class="cover"><h1>' + escHtml(opt.title) + '</h1><div class="sub">' + escHtml(opt.sub) + '</div>'
+    + '<div class="cnt">' + opt.counts.map(c => '<span>' + escHtml(c) + '</span>').join('') + '</div></div>'
+    + '<div class="legend">' + (end ? '문제만 먼저 싣고 정답·해설은 맨 뒤에 모았습니다. ' : '')
+    + '<span class="tag w">오답</span> 틀린 문제 · <span class="tag m">헷갈림</span> 헷갈림으로 표시한 문제·지문 · <span class="tag ok">정답</span> 정답 선지 · ○× 지문의 옳고 그름</div>'
+    + main + tail + '</div>'
+    + '<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 400); });</' + 'script>'
+    + '</body></html>';
+}
+
 // safeId: Firebase 키에서 금지 문자 변환
 function toSafeId(id) { return id.replace(/[.#$\[\]]/g, '_'); }
 </script>
@@ -113,6 +245,11 @@ function toSafeId(id) { return id.replace(/[.#$\[\]]/g, '_'); }
   font-family: 'IBM Plex Mono', monospace;
 }
 .loading { display: flex; align-items: center; justify-content: center; min-height: 100vh; color: #7c9ef5; font-family: serif; font-size: 18px; }
+
+.rv-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.rv-lb{flex:none;width:58px;font-size:12px;color:var(--tx3);padding-top:6px}
+.rv-row .pill-row{flex:1;margin:0}
+.rv-sel{flex:1;background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;max-width:100%}
 </style>
 <!-- deploy:1779798651 -->
 </head>
@@ -1072,6 +1209,9 @@ function App() {
   // ── 아카이브
   const [archExp,     setArchExp]     = useState({});
   const [archFilter,  setArchFilter]  = useState("wrong");
+  // 오답·헷갈림 모아 보기 — 날짜 기록과 고른 범위
+  const [dayLog, setDayLog] = useState({});   // { 'YYYY-MM-DD': { a: Set(푼 문항), w: Set(틀린 문항) } }
+  const [rv, setRv] = useState({ scope: 'today', date: '', topics: [], kind: 'both', round: 'all', limit: 0, place: 'under', show: false });
 
   // ── 피드백
   const [archRound,   setArchRound]   = useState(1);
@@ -1194,6 +1334,10 @@ function App() {
 
     setWrongMap(wm); setMarkedMap(mm); setProgMap(pm);
     setAwWrongMap(awm); setAwMarkMap(amm); setChMarkMap(cm);
+    // 날짜 기록(모아 보기·PDF)
+    { const dl = S.days || await gr(K_DAYS(uid,mid), {}) || {}; const dm = {};
+      for (const [d, v] of Object.entries(dl)) dm[d] = { a: new Set((v && v.a) || []), w: new Set((v && v.w) || []) };
+      setDayLog(dm); }
 
     // 아카이브 회독
     const fbAR = await fb.get(fbPath.archRound(sid,mid));
@@ -1284,7 +1428,7 @@ function App() {
     const mod = MODULE_REGISTRY.find(m => m.id === activeModule);
     if (!mod) return;
     const bk = curBook();
-    const all = bk && !String(mode).startsWith("aw_") ? mod.getData().filter(bk.test) : mod.getData();
+    const all = bk && !String(mode).startsWith("aw_") && mode !== "review" ? mod.getData().filter(bk.test) : mod.getData();
     const bpre = bk ? bk.label + " · " : "";
     let pool, lbl;
 
@@ -1318,6 +1462,11 @@ function App() {
     } else if (mode === "rnd100") {
       pool = shuffle([...all]).slice(0, 100);
       lbl = `${round}회독 무작위 100문제`;
+    } else if (mode === "review") {
+      const want = new Set((topics || []).map(String));
+      pool = all.filter(q => want.has(String(q.id)));
+      if (!pool.length) return;
+      lbl = `모아 풀기 · 오답·헷갈림 ${pool.length}문제`;
     } else if (mode === "star") {
       pool = all.filter(q => q.star);
       if (!pool.length) return;
@@ -1418,6 +1567,103 @@ function App() {
     setInQuiz(false); setDone(false); setScreen("quiz");
   }
 
+  // 문제 머리의 출처 표시(회차·번호). PDF 도 같은 글을 쓴다(nodeText).
+  function srcNode(cur) {
+                        // 기출출처는 normalizeItem이 과목별 맵과 문장에서 미리 뽑아
+                        // examSource에 담아 둔다. 여기서 맵을 다시 뒤지지 않는다.
+                        // (예전에는 민사법 과목명으로 분기하다 형사법에서는 전부 빗나가
+                        //  민사법 맵을 그대로 읽었고, 형법총론 055.①·055.②에 엉뚱한
+                        //  "19변시-29"가 붙었다.)
+                        const id = String(cur.id);
+                        const src = cur.examSource;
+                        return (<>
+                          {src && <span style={{color:"var(--blue)",fontWeight:600}}>
+                            {src.label}{src.no ? `-${src.no}` : ""}
+                          </span>}
+                          <span>{id}</span>
+                        </>);
+  }
+
+  // ── 오답·헷갈림 모아 보기 ─────────────────────────────
+  function logDay(id, correct) {
+    const d = dayKey(), was = dayLog[d] || { a: new Set(), w: new Set() };
+    const a = new Set(was.a); a.add(id);
+    const w = new Set(was.w); if (!correct) w.add(id);
+    const nx = { ...dayLog, [d]: { a, w } };
+    setDayLog(nx);
+    const plain = {}; for (const [k, v] of Object.entries(nx)) plain[k] = { a: [...v.a], w: [...v.w] };
+    sw(K_DAYS(uid, activeModule), plain);
+    _fbsw(fbPath.day(toSafeId(uid), activeModule, d), { a: [...a], w: [...w] });
+  }
+  // 고른 범위의 오답·헷갈림 문제 → { pool, W, M, chm, dates }
+  function rvPool() {
+    const mod = getMod(); const all = mod ? mod.getData() : [];
+    const rounds = rv.round === 'all' ? ROUNDS : [rv.round];
+    const W = new Set(), M = new Set(), chm = {};
+    for (const r of rounds) {
+      for (const x of (markedMap[r] || [])) M.add(x);
+      for (const k of (chMarkMap[r] || [])) { const i = k.lastIndexOf('|'); const id = k.slice(0, i); (chm[id] = chm[id] || new Set()).add(k.slice(i + 1)); }
+    }
+    const dates = Object.keys(dayLog).filter(d => dayLog[d].a.size).sort().reverse();
+    let scope = null;
+    if (rv.scope === 'today' || rv.scope === 'date') {
+      const d = rv.scope === 'today' ? dayKey() : (rv.date || dates[0] || '');
+      const e = dayLog[d] || { a: new Set(), w: new Set() };
+      scope = new Set([...e.a].map(String));
+      for (const x of e.w) W.add(x);
+    } else {
+      for (const r of rounds) for (const x of (wrongMap[r] || [])) W.add(x);
+    }
+    const last = {};
+    for (const d of Object.keys(dayLog).sort()) for (const x of dayLog[d].a) last[String(x)] = d;
+    let pool = all.filter(q => {
+      const id = String(q.id);
+      if (scope && !scope.has(id)) return false;
+      if (rv.scope === 'topic' && rv.topics.length && !rv.topics.includes(q.topic)) return false;
+      const w = W.has(q.id) || W.has(id), m = M.has(q.id) || M.has(id) || !!chm[id];
+      return rv.kind === 'wrong' ? w : rv.kind === 'marked' ? m : (w || m);
+    });
+    if (rv.limit) {
+      const idx = new Map(pool.map((q, i) => [q.id, i]));
+      const keep = new Set([...pool].sort((a, b) => (last[String(b.id)] || '').localeCompare(last[String(a.id)] || '') || idx.get(a.id) - idx.get(b.id))
+        .slice(0, rv.limit).map(q => q.id));
+      pool = pool.filter(q => keep.has(q.id));
+    }
+    return { pool, W, M, chm, dates };
+  }
+  function rvScopeLabel(R) {
+    const mod = getMod();
+    const base = rv.scope === 'today' ? `오늘(${dayKey()}) 푼 문제` : rv.scope === 'date' ? `${rv.date || R.dates[0] || '-'} 푼 문제`
+      : rv.scope === 'topic' ? (rv.topics.length ? rv.topics.map(t => (mod?.topics.find(x => x.key === t) || {}).label || t).join(' · ') : '전체 단원') : '전체 기록';
+    const kind = rv.kind === 'wrong' ? '오답' : rv.kind === 'marked' ? '헷갈림' : '오답·헷갈림';
+    return `${base} · ${kind}` + (rv.round === 'all' ? '' : ` · ${rv.round}회독`) + (rv.limit ? ` · 최근 ${rv.limit}문제` : '');
+  }
+  function openReviewPdf(R) {
+    const mod = getMod();
+    // 단원(문항이 unit 을 들고 있으면 그것 — 상법 기말대비·전체는 회차축일 때도 단원으로 묶는다) 순서로 모은다
+    const UT = q => q.unit && typeof SANG_TOPICS_OX !== 'undefined' ? SANG_TOPICS_OX : (mod?.topics || []);
+    const ukey = q => q.unit && typeof SANG_TOPICS_OX !== 'undefined' ? q.unit : q.topic;
+    const uord = q => { const i = UT(q).findIndex(t => t.key === ukey(q)); return i < 0 ? 999 : i; };
+    const ulab = q => (UT(q).find(t => t.key === ukey(q)) || {}).label || ukey(q) || '기타';
+    const pos = new Map(R.pool.map((q, i) => [q.id, i]));
+    const sorted = [...R.pool].sort((a, b) => uord(a) - uord(b) || pos.get(a.id) - pos.get(b.id));
+    const items = sorted.map((q0, i) => {
+      const q = applyEdit(q0), id = String(q.id);
+      let src = ''; try { src = nodeText(srcNode(q)); } catch {}
+      return { q, no: i + 1, src, unit: ulab(q),
+        wrong: R.W.has(q.id) || R.W.has(id), marked: R.M.has(q.id) || R.M.has(id) || !!R.chm[id],
+        chm: R.chm[id] ? [...R.chm[id]] : [] };
+    });
+    const nW = items.filter(x => x.wrong).length, nM = items.filter(x => x.marked).length;
+    const label = rvScopeLabel(R);
+    const html = reviewDocHtml(items, { title: `${mod?.label || activeModule} 오답 노트`, sub: label + ' · 만든 날 ' + dayKey(),
+      counts: [`${items.length}문제`, `오답 ${nW}`, `헷갈림 ${nM}`], place: rv.place,
+      file: `오답노트_${mod?.label || activeModule}_${dayKey()}` });
+    const w = window.open('', '_blank');
+    if (!w) { alert('새 창을 열 수 없습니다. 팝업 차단을 풀고 다시 눌러 주세요.'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  }
+
   function handleAnswer(choice) {
     if (answered !== null) return;
     const cur = queue[qidx];
@@ -1426,6 +1672,7 @@ function App() {
     // 틀린 문항이 암기장의 어느 줄인지 알면 그 줄을 「모름」으로 보낸다(bridge.js)
     if (!correct && window.Bridge) window.Bridge.miss(cur.brMod || activeModule, cur, choice);
     if (order && order.noSave) { if (correct) setSessCor(p=>p+1); else setSessErr(p=>p+1); return; }
+    logDay(cur.id, correct);
     const r = cfgRound;
     const np = {
       answered: new Set([...(progMap[r]?.answered||[]), cur.id]),
@@ -2220,21 +2467,7 @@ function App() {
                 <div className="qcard">
                   <div className="qcard-meta">
                     <span className="qcard-no" style={{display:"flex",flexDirection:"column",gap:1}}>
-                      {(() => {
-                        // 기출출처는 normalizeItem이 과목별 맵과 문장에서 미리 뽑아
-                        // examSource에 담아 둔다. 여기서 맵을 다시 뒤지지 않는다.
-                        // (예전에는 민사법 과목명으로 분기하다 형사법에서는 전부 빗나가
-                        //  민사법 맵을 그대로 읽었고, 형법총론 055.①·055.②에 엉뚱한
-                        //  "19변시-29"가 붙었다.)
-                        const id = String(cur.id);
-                        const src = cur.examSource;
-                        return (<>
-                          {src && <span style={{color:"var(--blue)",fontWeight:600}}>
-                            {src.label}{src.no ? `-${src.no}` : ""}
-                          </span>}
-                          <span>{id}</span>
-                        </>);
-                      })()}
+                      {srcNode(cur)}
                     </span>
                     {cur.star && <span className="star-badge">⭐ 중요</span>}
                     {cur.starWhite && <span className="star-badge-white">☆ 참고</span>}
@@ -2498,6 +2731,94 @@ function App() {
               )}
             </div>
 
+                        {/* ── 오답·헷갈림 모아 보기 · PDF ── */}
+            {(() => {
+              const R = rvPool(); const mod = getMod();
+              const nW = R.pool.filter(q => R.W.has(q.id) || R.W.has(String(q.id))).length;
+              const nM = R.pool.filter(q => R.M.has(q.id) || R.M.has(String(q.id)) || R.chm[String(q.id)]).length;
+              const set = p => setRv(o => ({ ...o, ...p }));
+              const pill = (on, lb, fn, cls = '') => <button key={lb} className={`pill ${cls} ${on ? 'act' : ''}`} onClick={fn}>{lb}</button>;
+              return (
+                <div className="card" style={{marginBottom:16}}>
+                  <div className="card-title" style={{marginBottom:6}}>📚 오답·헷갈림 모아 보기 · PDF</div>
+                  <div style={{fontSize:12,color:"var(--tx3)",marginBottom:10,lineHeight:1.6}}>
+                    범위를 고르면 그 안에서 틀렸거나 헷갈림으로 표시한 문제만 모읍니다. 날짜별 기록은 이 기능을 넣은 날(2026-12-02)부터 쌓입니다.
+                  </div>
+                  <div className="rv-row"><span className="rv-lb">범위</span><div className="pill-row">
+                    {pill(rv.scope==='today','오늘',()=>set({scope:'today'}))}
+                    {pill(rv.scope==='date','날짜 고르기',()=>set({scope:'date', date: rv.date || R.dates[0] || ''}))}
+                    {pill(rv.scope==='all','전체 기록',()=>set({scope:'all'}))}
+                    {pill(rv.scope==='topic','단원별',()=>set({scope:'topic'}))}
+                  </div></div>
+                  {rv.scope==='date' && (
+                    <div className="rv-row"><span className="rv-lb">날짜</span>
+                      {R.dates.length ? (
+                        <select className="rv-sel" value={rv.date || R.dates[0]} onChange={e=>set({date:e.target.value})}>
+                          {R.dates.map(d => <option key={d} value={d}>{d} · {dayLog[d].a.size}문제 풂 · 오답 {dayLog[d].w.size}</option>)}
+                        </select>
+                      ) : <span style={{fontSize:12,color:"var(--tx3)"}}>아직 날짜 기록이 없습니다.</span>}
+                    </div>
+                  )}
+                  {rv.scope==='topic' && (
+                    <div className="rv-row"><span className="rv-lb">단원</span><div className="pill-row">
+                      {(mod?.topics || []).map(t => pill(rv.topics.includes(t.key), t.label,
+                        () => set({ topics: rv.topics.includes(t.key) ? rv.topics.filter(x => x !== t.key) : [...rv.topics, t.key] })))}
+                    </div></div>
+                  )}
+                  <div className="rv-row"><span className="rv-lb">대상</span><div className="pill-row">
+                    {pill(rv.kind==='both','오답 + 헷갈림',()=>set({kind:'both'}))}
+                    {pill(rv.kind==='wrong','오답만',()=>set({kind:'wrong'}))}
+                    {pill(rv.kind==='marked','헷갈림만',()=>set({kind:'marked'}))}
+                  </div></div>
+                  <div className="rv-row"><span className="rv-lb">회독</span><div className="pill-row">
+                    {pill(rv.round==='all','전체',()=>set({round:'all'}))}
+                    {ROUNDS.map(r => pill(rv.round===r, `${r}회독`, ()=>set({round:r})))}
+                  </div></div>
+                  <div className="rv-row"><span className="rv-lb">개수</span><div className="pill-row">
+                    {pill(!rv.limit,'전부',()=>set({limit:0}))}
+                    {pill(rv.limit===50,'최근 50',()=>set({limit:50}))}
+                    {pill(rv.limit===100,'최근 100',()=>set({limit:100}))}
+                  </div></div>
+                  <div className="rv-row"><span className="rv-lb">PDF 해설</span><div className="pill-row">
+                    {pill(rv.place==='under','문제 바로 아래',()=>set({place:'under'}))}
+                    {pill(rv.place==='end','맨 뒤에 모아(스스로 풀기)',()=>set({place:'end'}))}
+                  </div></div>
+                  <div style={{fontSize:13,margin:"10px 0 8px",color:"var(--tx2)"}}>
+                    <b style={{color:"var(--gold)"}}>{R.pool.length}문제</b> · 오답 {nW} · 헷갈림 {nM}
+                    <span style={{color:"var(--tx3)",fontSize:11,marginLeft:6}}>{rvScopeLabel(R)}</span>
+                  </div>
+                  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                    <button className="retry-btn" style={{flex:1,margin:0}} disabled={!R.pool.length}
+                      onClick={()=>launchQuiz(cfgRound,"review",R.pool.map(q=>String(q.id)),null,true)}>▶ 이 문제들 풀기</button>
+                    <button className="retry-btn mk" style={{flex:1,margin:0}} disabled={!R.pool.length}
+                      onClick={()=>set({show:!rv.show})}>{rv.show ? '▲ 목록 접기' : '📋 목록 보기'}</button>
+                    <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
+                      disabled={!R.pool.length} onClick={()=>openReviewPdf(R)}>📄 PDF로 저장</button>
+                  </div>
+                  {rv.show && R.pool.length > 0 && (
+                    <div style={{marginTop:12}}>
+                      {R.pool.map((q0, i) => {
+                        const q = applyEdit(q0), id = String(q.id), k = 'rv-' + id;
+                        const isW = R.W.has(q.id) || R.W.has(id), isM = R.M.has(q.id) || R.M.has(id) || !!R.chm[id];
+                        let src = ''; try { src = nodeText(srcNode(q)); } catch {}
+                        return (
+                          <div key={id} className={`arch-item ${archExp[k]?"exp":""} ${isM&&!isW?"mk-item":""}`}
+                            onClick={()=>setArchExp(p=>({...p,[k]:!p[k]}))}>
+                            <div className="arch-q" style={{whiteSpace:"pre-line"}}>{i+1}. {String(q.question||"").split("§").map(x => x.trim()).join(String.fromCharCode(10))}</div>
+                            {q.choices && <div className="arch-q" style={{whiteSpace:"pre-line",fontSize:12.5}}>{q.choices.map(c => c[0] + ' ' + c[1]).join(String.fromCharCode(10))}</div>}
+                            <div className="arch-ans">정답: {q.choices ? mcAns(q) : (q.answer?"○ 옳은 지문":"× 틀린 지문")}</div>
+                            {src && <span className="arch-tag">{src}</span>}
+                            {isW&&<span className="arch-tag">오답</span>}
+                            {isM&&<span className="arch-tag mk">🔖 헷갈림{R.chm[id] ? ' ' + [...R.chm[id]].join('') : ''}</span>}
+                            <div className="arch-exp">{q.explanation}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             {/* ── 메인 회독별 오답 목록 ── */}
             {ROUNDS.map(r=>{
               const items = archItems(r);
