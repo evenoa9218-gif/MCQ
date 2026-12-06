@@ -425,8 +425,8 @@ MODULE_BUILDERS["공법모의26"] = rows => (공법모의26_DATA = rows.map(([id
 // 교재 — 모듈마다 books. 둘 이상이면 설정 화면에서 책별로 / 책 구별 없이 고른다. 하나면 교재 이름만 보인다.
 const BOOKS_M26 = [{ key:"m26", label:"법전협 2026년 모의 원본", sub:"법학전문대학원협의회 2026년 6·8·10월 모의시험 선택형 원본 문제지", test: q => true }];
 const MODULE_REGISTRY = [
-  { id:"헌법", label:"헌법", books: [   { key:"gichul", label:"유니온 기출편", sub:"유니온 헌법 변시기출 I. 기출편(선택형) — 변호사시험 기출", test: q => !/^M\d/.test(String(q.id)) },   { key:"moui",   label:"유니온 모의편", sub:"유니온 헌법 변시기출 II. 모의편(선택형) — 법전협 모의", test: q => /^M\d/.test(String(q.id)) }, ], subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문", icon:"⚖",
-    count: 2913, status:"active", color:"#c09050",
+  { id:"헌법", label:"헌법", books: [   { key:"gichul", label:"유니온 기출편", sub:"유니온 헌법 변시기출 I. 기출편(선택형) — 변호사시험 기출", test: q => /^\d/.test(String(q.id)) },   { key:"moui",   label:"유니온 모의편", sub:"유니온 헌법 변시기출 II. 모의편(선택형) — 법전협 모의", test: q => /^M\d/.test(String(q.id)) },   { key:"trs",    label:"TRS 헌법 핵심지문총정리", sub:"[이결] TRS 헌법 핵심지문총정리(2026.07)", test: q => /^T\d/.test(String(q.id)) }, ], subtitle:"변시 12~26회 · 법전협 모의 21~25년 선택형 지문 · TRS 핵심지문총정리", icon:"⚖",
+    count: 4830, status:"active", color:"#c09050",
     topics:[
       {key:"헌법의개념과분류", label:"헌법의 개념과 분류"},
       {key:"헌법의해석", label:"헌법의 해석"},
