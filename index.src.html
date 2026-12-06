@@ -177,10 +177,10 @@ function reviewDocHtml(parts, opt) {
   const anyEnd = parts.some(p => p.place === 'end');
   const two = opt.cols === 2;
   const css = `
-@page { size: A4; margin: 11mm 11mm 12mm; @bottom-center { content: counter(page) " / " counter(pages); font: 7.5pt 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; color: #8a9099; } }
+@page { size: A4; margin: 11mm 11mm 12mm; @bottom-center { content: counter(page) " / " counter(pages); font: 7.5pt 'Apple SD Gothic Neo', 'Pretendard', sans-serif; color: #8a9099; } }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; font-family: 'Apple SD Gothic Neo', 'AppleSDGothicNeo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+body { margin: 0; font-family: 'Apple SD Gothic Neo', 'AppleSDGothicNeo', 'Pretendard', 'Malgun Gothic', sans-serif;
   font-size: ${two ? '8.9pt' : '9.4pt'}; line-height: 1.5; letter-spacing: -0.15pt; color: #1d232b; background: #fff;
   word-break: keep-all; overflow-wrap: anywhere; }
 .bar { position: sticky; top: 0; background: #20304a; color: #fff; padding: 10px 16px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 2; }
@@ -224,7 +224,7 @@ h2.sec + section.q { border-top: 0; }
 @media print { .bar { display: none; } .wrap { max-width: none; padding: 0; } }`;
   return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<title>' + escHtml(opt.file) + '</title>'
-    + '<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">'
+    + '<link rel="preconnect" href="https://cdn.jsdelivr.net"><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">'
     + '<style>' + css + '</sty' + 'le></head><body>'
     + '<div class="bar"><button onclick="window.print()">PDF로 저장 / 인쇄</button><span>인쇄 창의 대상에서 「PDF로 저장」을 고르면 파일로 남습니다.</span></div>'
     + '<div class="wrap"><div class="cover"><h1>' + escHtml(opt.title) + '</h1><div class="sub">' + escHtml(opt.sub) + '</div>'
@@ -232,7 +232,7 @@ h2.sec + section.q { border-top: 0; }
     + '<div class="legend">' + (anyEnd ? '「맨 뒤에 모아」를 고른 부분은 문제만 먼저 싣고 정답·해설을 그 부분 끝에 모았습니다. ' : '')
     + '<span class="tag w">오답</span> 틀린 문제 · <span class="tag m">헷갈림</span> 헷갈림으로 표시한 문제·지문 · <span class="tag ok">정답</span> 정답 선지 · ○× 지문의 옳고 그름</div>'
     + doc + '</div>'
-    + '<script>(document.fonts ? document.fonts.ready : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 400); });</' + 'script>'
+    + '<script>var F = document.fonts; (F ? Promise.race([Promise.all([F.load('400 12px Pretendard'), F.load('700 12px Pretendard'), F.load('800 12px Pretendard')]).then(function(){ return F.ready; }), new Promise(function(r){ setTimeout(r, 4000); })]) : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 300); });</' + 'script>'
     + '</body></html>';
 }
 
