@@ -232,7 +232,7 @@ h2.sec + section.q { border-top: 0; }
     + '<div class="legend">' + (anyEnd ? '「맨 뒤에 모아」를 고른 부분은 문제만 먼저 싣고 정답·해설을 그 부분 끝에 모았습니다. ' : '')
     + '<span class="tag w">오답</span> 틀린 문제 · <span class="tag m">헷갈림</span> 헷갈림으로 표시한 문제·지문 · <span class="tag ok">정답</span> 정답 선지 · ○× 지문의 옳고 그름</div>'
     + doc + '</div>'
-    + '<script>var F = document.fonts; (F ? Promise.race([Promise.all([F.load('400 12px Pretendard'), F.load('700 12px Pretendard'), F.load('800 12px Pretendard')]).then(function(){ return F.ready; }), new Promise(function(r){ setTimeout(r, 4000); })]) : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 300); });</' + 'script>'
+    + '<script>var F = document.fonts; (F ? Promise.race([Promise.all([F.load("400 12px Pretendard"), F.load("700 12px Pretendard"), F.load("800 12px Pretendard")]).then(function(){ return F.ready; }), new Promise(function(r){ setTimeout(r, 4000); })]) : Promise.resolve()).then(function(){ setTimeout(function(){ window.print(); }, 300); });</' + 'script>'
     + '</body></html>';
 }
 
@@ -1083,9 +1083,13 @@ const BOOKS_MC5 = [
 ];
 const BOOKS_M26 = [{ key:"m26", label:"법전협 2026년 모의 원본", sub:"법학전문대학원협의회 2026년 6·8·10월 모의시험 선택형 원본 문제지", test: q => true }];
 const BOOKS_SANG = [{ key:"knh", label:"김남훈 상법 기출지문총정리", sub:"(26.03) 김남훈 상법 기출지문총정리 — 변시·모의 기출 지문을 논점별로", test: q => true }];
+// 상법(기말대비·전체): 유니온 기출편(변시 1~15회) · 유니온 모의편(모의 2019~2025, 12·14판 + 2025 해설집) · 그 밖의 회차는 「기출 원본」.
+// 상법은 OX 짝(id '모25-1-44.①')·회차 표시가 id 에 기대므로 「원」 접두사 대신 회차 범위로 가른다.
+const FIN_ORIG = id => /^모(1[3-8]|26)-/.test(String(id));
 const BOOKS_FIN = [
-  { key:"byeon", label:"변호사시험 기출", sub:"변호사시험 선택형 기출 지문", test: q => /^변/.test(String(q.id)) },
-  { key:"moui",  label:"법전협 모의", sub:"법전협 모의시험 선택형 기출 지문", test: q => /^모/.test(String(q.id)) },
+  { key:"ug",   label:"유니온 상법 기출편", sub:"(26.02) 유니온 상법 선택형 변호사시험 기출편 — 변시 1~15회, 지문별 해설", test: q => /^변/.test(String(q.id)) },
+  { key:"um",   label:"유니온 상법 모의편", sub:"유니온 상법 변시기출 II. 모의편(12판·14판)·2025 모의 해설집 — 법전협 모의 2019~2025", test: q => /^모(19|2[0-5])-/.test(String(q.id)) },
+  { key:"orig", label:"기출 원본", sub:"유니온에 없는 회차(모의 2013~2018·2026) — 법전협 원본 문제지와 공식 정답(책 해설 없음, 〔보완〕은 직접 쓴 해설)", test: q => FIN_ORIG(q.id) },
 ];
 const MODULE_REGISTRY = [
   {
@@ -1257,7 +1261,7 @@ const MODULE_REGISTRY = [
   { id:"상법기말", books: BOOKS_FIN, label:"상법 기말대비", icon:"🎯",
     status:"active", color:"#b5533c",
     // 푸는 방식·나누는 축에 따라 문항수·주제가 바뀐다 → 게터로 둔다
-    get subtitle(){ return FIN_MODE === 'mc' ? '5지선다 · 변시 1~15회 + 모의 24~26'
+    get subtitle(){ return FIN_MODE === 'mc' ? '5지선다 · 변시 1~15회 + 모의 24~26 · 유니온 해설'
                                            : 'OX · 기말범위 지문 그대로'; },
     get count(){ return FIN_DATA("상법기말").length || (FIN_MODE === 'mc' ? 469 : 2276); },
     get topics(){ return FIN_TOPICS("상법기말"); },
@@ -1265,7 +1269,7 @@ const MODULE_REGISTRY = [
   },
   { id:"상법전체", books: BOOKS_FIN, label:"상법 전체", icon:"📚",
     status:"active", color:"#8a6a2f",
-    get subtitle(){ return FIN_MODE === 'mc' ? '5지선다 · 변시 1~15회 + 모의 2013~2026'
+    get subtitle(){ return FIN_MODE === 'mc' ? '5지선다 · 변시 1~15회 + 모의 2013~2026 · 유니온 해설(2019~2025 모의·변시)'
                                            : 'OX · 변시·모의 기출 지문 전체'; },
     get count(){ return FIN_DATA("상법전체").length || (FIN_MODE === 'mc' ? 1031 : 5051); },
     get topics(){ return FIN_TOPICS("상법전체"); },
@@ -2730,7 +2734,9 @@ function App() {
                           // 회차는 문항이 들고 있다(round). id 는 '변01-36[.①]' 또는 '모25-1-44[.①]' 꼴이라
                           // 회차 쪽에도 '-' 가 있다 — 가운데를 집으면 모의 회차 번호가 나온다 → 맨 뒤를 쓴다.
                           const lb = (FIN_MODS[__mid].rounds.find(t=>t.key===cur.round)||{}).label || cur.round;
-                          return (<><span style={{color:"var(--red,#e05252)",fontWeight:600}}>{lb}</span><span>문 {id.split('-').pop()}</span></>);
+                          // 「전체(책 구별 없이)」로 풀 때 유니온 밖 회차는 표시한다
+                          const og = FIN_ORIG(id) && !curBook() ? <span style={{color:"var(--red,#e05252)",fontWeight:600,fontSize:"0.85em"}}>기출 원본 · 책 해설 없음</span> : null;
+                          return (<>{og}<span style={{color:"var(--red,#e05252)",fontWeight:600}}>{lb}</span><span>문 {id.split('-').pop()}</span></>);
                         }
                         if (activeModule === "상법") {
                           // 상법 OX 는 한 통산번호 안에서도 회차가 갈려서 전체 id 로 찾는다.
