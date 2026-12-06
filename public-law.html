@@ -2091,7 +2091,9 @@ function App() {
   // ── 헬퍼
   const getMod   = () => MODULE_REGISTRY.find(m => m.id === activeModule);
   const booksAll = id => MODULE_REGISTRY.find(m => m.id === id)?.books || null;
-  const booksOf  = id => { const b = booksAll(id); return b && b.length > 1 ? b : null; };
+  // 지금 푸는 방식(OX·5지선다)에 문제가 없는 책은 고르기에서 뺀다 — 예: TRS 핵심지문총정리는 OX 전용
+  const booksOf  = id => { const b = booksAll(id); if (!b || b.length < 2) return null; if (id !== activeModule) return b;
+                           const d = getMod()?.getData() || []; const nz = b.filter(x => d.some(x.test)); return nz.length > 1 ? nz : null; };
   const curBook  = () => { const bs = booksOf(activeModule); return (bs && bs.find(b => b.key === cfgBook)) || null; };
   const getAll   = () => { const a = getMod()?.getData() || []; const b = curBook(); return b ? a.filter(b.test) : a; };
   const setOf    = (arr, n) => arr.slice(n * 100, n * 100 + 100);
