@@ -267,6 +267,12 @@ function toSafeId(id) { return id.replace(/[.#$\[\]]/g, '_'); }
 .rv-row{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
 .rv-lb{flex:none;width:58px;font-size:12px;color:var(--tx3);padding-top:6px}
 .rv-row .pill-row{flex:1;margin:0}
+/* 오답 모아 보기: 고르는 단추를 작게, 한 항목은 한 줄로(12-09) */
+.rv-row .pill-row{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none}
+.rv-row .pill-row::-webkit-scrollbar{display:none}
+.rv-row .pill{flex:none;padding:4px 10px;font-size:12px;white-space:nowrap}
+.rv-row{align-items:center;margin-bottom:6px}
+.rv-lb{width:50px;padding-top:0}
 .rv-sel{flex:1;background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;max-width:100%}
 </style>
 <!-- deploy:1779798651 -->
@@ -6262,13 +6268,13 @@ function App() {
       className: "rv-lb"
     }, "형식"), /*#__PURE__*/React.createElement("div", {
       className: "pill-row"
-    }, pill(rv.form === 'cur', `지금 보는 것(${formName(curKey)})`, () => set({
+    }, pill(rv.form === 'cur', `지금(${formName(curKey)})`, () => set({
       form: 'cur'
     })), pill(rv.form === 'ox', 'OX', () => set({
       form: 'ox'
-    })), pill(rv.form === 'mc', '5지선다', () => set({
+    })), pill(rv.form === 'mc', '5지', () => set({
       form: 'mc'
-    })), pill(rv.form === 'both', 'OX + 5지선다', () => set({
+    })), pill(rv.form === 'both', 'OX+5지', () => set({
       form: 'both'
     })))), /*#__PURE__*/React.createElement("div", {
       className: "rv-row"
@@ -6278,10 +6284,10 @@ function App() {
       className: "pill-row"
     }, pill(rv.scope === 'today', '오늘', () => set({
       scope: 'today'
-    })), pill(rv.scope === 'date', '날짜 고르기', () => set({
+    })), pill(rv.scope === 'date', '날짜', () => set({
       scope: 'date',
       date: rv.date || R.dates[0] || ''
-    })), pill(rv.scope === 'all', '전체 기록', () => set({
+    })), pill(rv.scope === 'all', '전체', () => set({
       scope: 'all'
     })), pill(rv.scope === 'topic', '단원별', () => set({
       scope: 'topic'
@@ -6320,11 +6326,11 @@ function App() {
       className: "rv-lb"
     }, "대상"), /*#__PURE__*/React.createElement("div", {
       className: "pill-row"
-    }, pill(rv.kind === 'both', '오답 + 헷갈림', () => set({
+    }, pill(rv.kind === 'both', '오답+헷갈림', () => set({
       kind: 'both'
-    })), pill(rv.kind === 'wrong', '오답만', () => set({
+    })), pill(rv.kind === 'wrong', '오답', () => set({
       kind: 'wrong'
-    })), pill(rv.kind === 'marked', '헷갈림만', () => set({
+    })), pill(rv.kind === 'marked', '헷갈림', () => set({
       kind: 'marked'
     })))), /*#__PURE__*/React.createElement("div", {
       className: "rv-row"
@@ -6334,7 +6340,7 @@ function App() {
       className: "pill-row"
     }, pill(rv.round === 'all', '전체', () => set({
       round: 'all'
-    })), ROUNDS.map(r => pill(rv.round === r, `${r}회독`, () => set({
+    })), ROUNDS.map(r => pill(rv.round === r, `${r}회`, () => set({
       round: r
     }))))), /*#__PURE__*/React.createElement("div", {
       className: "rv-row"
@@ -6344,9 +6350,9 @@ function App() {
       className: "pill-row"
     }, pill(!rv.limit, '전부', () => set({
       limit: 0
-    })), pill(rv.limit === 50, '최근 50', () => set({
+    })), pill(rv.limit === 50, '최근50', () => set({
       limit: 50
-    })), pill(rv.limit === 100, '최근 100', () => set({
+    })), pill(rv.limit === 100, '최근100', () => set({
       limit: 100
     })))), hasOx && /*#__PURE__*/React.createElement("div", {
       className: "rv-row"
@@ -6354,9 +6360,9 @@ function App() {
       className: "rv-lb"
     }, "OX 해설"), /*#__PURE__*/React.createElement("div", {
       className: "pill-row"
-    }, pill(rv.placeOx === 'under', '문제 바로 아래', () => set({
+    }, pill(rv.placeOx === 'under', '문제 아래', () => set({
       placeOx: 'under'
-    })), pill(rv.placeOx === 'end', '맨 뒤에 모아(스스로 풀기)', () => set({
+    })), pill(rv.placeOx === 'end', '맨 뒤(스스로 풀기)', () => set({
       placeOx: 'end'
     })))), /*#__PURE__*/React.createElement("div", {
       className: "rv-row"
@@ -6366,7 +6372,7 @@ function App() {
       className: "pill-row"
     }, pill(rv.cols !== 2, '1단', () => set({
       cols: 1
-    })), pill(rv.cols === 2, '2단(쪽수 적게)', () => set({
+    })), pill(rv.cols === 2, '2단', () => set({
       cols: 2
     })))), hasMc && /*#__PURE__*/React.createElement("div", {
       className: "rv-row"
@@ -6374,9 +6380,9 @@ function App() {
       className: "rv-lb"
     }, "5지 해설"), /*#__PURE__*/React.createElement("div", {
       className: "pill-row"
-    }, pill(rv.placeMc === 'under', '선지 바로 아래', () => set({
+    }, pill(rv.placeMc === 'under', '선지 아래', () => set({
       placeMc: 'under'
-    })), pill(rv.placeMc === 'end', '맨 뒤에 모아(스스로 풀기)', () => set({
+    })), pill(rv.placeMc === 'end', '맨 뒤(스스로 풀기)', () => set({
       placeMc: 'end'
     })))), /*#__PURE__*/React.createElement("div", {
       style: {
