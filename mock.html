@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상법 기말 실전 모의</title>
+<meta name="theme-color" content="#20304a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- 로그인(아이디·비밀번호) — 다른 스크립트보다 먼저. 옛 Firebase 로 가는 요청도 이것이 계정 서버로 돌린다 -->
+<script src="/auth.js?v=1"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root { --ink:#1d232b; --sub:#5b6573; --line:#dfe3e8; --bg:#f4f5f7; --navy:#20304a; --accent:#b5533c; --ok:#15803d; --ng:#c0352b; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-text-size-adjust: 100%; }
+body { font-size: 15.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+button { font: inherit; cursor: pointer; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 14px 120px; }
+header.top { position: sticky; top: 0; z-index: 10; background: var(--navy); color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 14px 8px; }
+header.top .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+header.top a, header.top button.lnk { color: #cfd8e6; text-decoration: none; font-size: 14px; background: none; border: 0; padding: 0; }
+header.top .ttl { font-weight: 800; font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.timer { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 18px; background: rgba(255,255,255,.12); border-radius: 8px; padding: 2px 10px; }
+.timer.warn { background: #f0c060; color: var(--ink); }
+.timer.over { background: var(--ng); color: #fff; }
+.prog { font-size: 13px; color: #cfd8e6; white-space: nowrap; }
+h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.5px; }
+.lead { color: var(--sub); font-size: 14px; margin: 0 0 16px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
+.setbtn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 10px 0; color: var(--ink); }
+.setbtn:active { background: #f0f2f5; }
+.setbtn .ic { font-size: 26px; }
+.setbtn b { display: block; font-size: 16.5px; }
+.setbtn small { color: var(--sub); font-size: 13px; }
+.setbtn .last { margin-left: auto; text-align: right; font-size: 13px; color: var(--sub); white-space: nowrap; }
+.setbtn .last strong { display: block; color: var(--navy); font-size: 16px; }
+.setbtn.resume { border: 2px solid var(--accent); }
+.rules { font-size: 13.5px; color: var(--sub); margin: 0; padding-left: 18px; }
+.part { margin: 26px 0 8px; font-size: 17px; font-weight: 800; color: #fff; background: var(--navy); border-radius: 8px; padding: 6px 12px; }
+.part small { font-weight: 500; opacity: .85; font-size: 13px; margin-left: 6px; }
+.q { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 10px; margin: 12px 0; scroll-margin-top: 70px; }
+.q .hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.q .no { font-weight: 800; font-size: 17px; color: var(--navy); }
+.q .src { font-size: 12px; color: #98a1ad; margin-left: auto; }
+.stem { font-weight: 600; white-space: pre-wrap; }
+.box { border: 1px solid #c9cfd8; border-radius: 8px; padding: 8px 12px; margin: 8px 0; white-space: pre-wrap; font-size: 15px; background: #fbfbfc; }
+.ctx { font-size: 13.5px; color: var(--sub); background: #f5f7f9; border-left: 3px solid #b9c2cd; padding: 4px 10px; margin: 0 0 6px; white-space: pre-wrap; }
+.ch { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 10px; padding: 7px 8px; margin: 2px 0; color: var(--ink); }
+.ch .n { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 1.6px solid #9aa4b1; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #5b6573; margin-top: 1px; }
+.ch.sel { background: #eef2f8; border-color: #c4cfdf; }
+.ch.sel .n { background: var(--navy); border-color: var(--navy); color: #fff; }
+.oxrow { display: flex; gap: 10px; margin-top: 10px; }
+.oxb { flex: 1; font-size: 22px; font-weight: 800; padding: 8px 0; border-radius: 10px; border: 1.6px solid #c4cad3; background: #fff; color: #6b7480; }
+.oxb.sel { background: var(--navy); color: #fff; border-color: var(--navy); }
+/* 결과·해설 */
+.ch.ok { background: #e9f6ee; border-color: #a7d7b7; }
+.ch.ok .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+.ch.bad { background: #fbecea; border-color: #eab3ad; }
+.ch.bad .n { background: var(--ng); border-color: var(--ng); color: #fff; }
+.orig { font-size: 11.5px; color: #98a1ad; margin-left: 4px; white-space: nowrap; }
+.verdict { font-weight: 800; font-size: 14px; padding: 1px 8px; border-radius: 6px; }
+.verdict.o { background: #e9f6ee; color: var(--ok); }
+.verdict.x { background: #fbecea; color: var(--ng); }
+.verdict.n { background: #f1f2f4; color: var(--sub); }
+details.exp { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+details.exp summary { font-size: 13.5px; color: var(--accent); font-weight: 700; cursor: pointer; }
+details.exp div { font-size: 13.5px; color: #3d4651; white-space: pre-wrap; margin-top: 4px; }
+.score { text-align: center; padding: 20px 10px; }
+.score .big { font-size: 46px; font-weight: 900; color: var(--navy); letter-spacing: -1px; }
+.score .big small { font-size: 20px; color: var(--sub); font-weight: 700; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.grid3 div { background: #f5f7f9; border-radius: 10px; padding: 8px; font-size: 13px; color: var(--sub); }
+.grid3 b { display: block; font-size: 18px; color: var(--ink); }
+table.units { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.units td { padding: 5px 4px; border-bottom: 1px solid #eef0f3; }
+table.units td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.bar { height: 7px; background: #eef0f3; border-radius: 4px; overflow: hidden; min-width: 60px; }
+.bar i { display: block; height: 100%; background: var(--navy); }
+.tabs { display: flex; gap: 8px; margin: 16px 0 4px; flex-wrap: wrap; }
+.tabs button { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 5px 14px; font-size: 14px; color: var(--sub); }
+.tabs button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+/* 답안지(OMR) */
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.06); padding: 8px 10px calc(env(safe-area-inset-bottom) + 8px); }
+.sheet .in { max-width: 760px; margin: 0 auto; }
+.sheet .cells { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.sheet .cell { flex: 0 0 auto; width: 34px; border: 1px solid var(--line); border-radius: 6px; text-align: center; font-size: 11px; line-height: 1.25; padding: 2px 0; background: #fff; color: var(--sub); }
+.sheet .cell b { display: block; font-size: 13.5px; color: var(--ink); min-height: 17px; }
+.sheet .cell.done { background: #eef2f8; border-color: #c4cfdf; }
+.sheet .cell.ox { border-style: dashed; }
+.sheet .row { display: flex; gap: 8px; align-items: center; }
+.btn { border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 800; font-size: 15px; }
+.btn.pri { background: var(--accent); color: #fff; }
+.btn.sec { background: #eef0f3; color: var(--ink); }
+.btn.full { width: 100%; }
+.modal { position: fixed; inset: 0; background: rgba(15,20,30,.45); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal .bx { background: #fff; border-radius: 16px; padding: 20px; max-width: 360px; width: 100%; }
+.modal .bx p { margin: 0 0 14px; }
+.modal .bx .row { display: flex; gap: 8px; justify-content: flex-end; }
+.muted { color: var(--sub); font-size: 13px; }
+.loading { text-align: center; color: var(--sub); padding: 60px 0; }
+@media (max-width: 480px) { body { font-size: 15px; } .q { padding: 12px 11px 8px; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="in" id="hdr"></div></header>
+<div class="wrap" id="app"><div class="loading">불러오는 중…</div></div>
+<div id="sheet"></div>
+<div id="modal"></div>
+<script>
+/* 상법 기말 실전 모의 (2026-12-09)
+   시험 형식: 선택형 5지 30문(2.5점) + OX 15문(1점) = 90점, 60분.
+   범위: 상법 기말대비(변시 1~15회 + 법전협 모의 2024~2026). 지문은 그대로, 5지 선택지 배열만 섞는다.
+   세트 1~3은 data/상법기말모의.json 에 고정(단원 비율대로 뽑음, 세트끼리 안 겹침).
+   「오답 반영」 세트는 상법 기말대비·상법 전체에서 틀린 문항을 더 자주 뽑는다. */
+'use strict';
+const V = 1;
+const MOD = '상법기말';
+const FB_URL = 'https://project-1720248149706690221-default-rtdb.asia-southeast1.firebasedatabase.app';
+const MIN = 60;
+const LS_RUN = 'mock_sangbeop_run', LS_HIST = 'mock_sangbeop_hist', LS_WRONG = 'mock_sangbeop_wrong';
+const GROUP = {'회사의기관':'기관','기업재무':'재무','주식과주주':'주식','구조변경':'구조','회사설립':'설립','기타회사':'기타',
+ '상행위통칙':'통칙','상행위각칙':'각칙','상호':'총칙','영업양도':'총칙','상인':'총칙2','상업사용인':'총칙2','상업등기':'총칙2',
+ '어음수표행위':'어음1','어음수표상권리의발생':'어음2','어음수표상권리의이전':'어음3','어음수표상권리의소멸':'어음3','보험법':'보험'};
+const Q5 = {'기관':9,'재무':3,'주식':3,'구조':2,'설립':1,'기타':1,'통칙':2,'각칙':2,'총칙':1,'총칙2':1,'어음1':1,'어음2':1,'어음3':1,'보험':2};
+const QO = {'기관':4,'재무':2,'주식':2,'구조':1,'설립':1,'통칙':1,'각칙':1,'총칙':1,'어음2':1,'보험':1};
+const UNIT_LABEL = {'상인':'상인','상업사용인':'상업사용인','상호':'상호','상업등기':'상업등기','영업양도':'영업양도','상행위통칙':'상행위 통칙','상행위각칙':'상행위 각칙',
+ '회사설립':'주식회사 설립','주식과주주':'주식과 주주','회사의기관':'회사의 기관','기업재무':'기업재무','구조변경':'구조변경','기타회사':'기타 회사',
+ '어음수표행위':'어음·수표행위','어음수표상권리의발생':'어음 권리 발생','어음수표상권리의이전':'어음 권리 이전','어음수표상권리의소멸':'어음 권리 소멸','보험법':'보험법'};
+const AREA = u => /어음/.test(u) ? '어음·수표법' : u === '보험법' ? '보험법' : /^(상인|상업|상호|영업|상행위)/.test(u) ? '총칙·상행위' : '회사법';
+const NUM = ['①','②','③','④','⑤'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+             set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+             del(k) { try { localStorage.removeItem(k); } catch {} } };
+const uid = () => { try { return localStorage.getItem('hub_last_uid') || (window.LawAuth && LawAuth.uid) || ''; } catch { return ''; } };
+
+let FIVE = {}, OX = {}, SETS = [], ROUNDS = {};
+let run = null;      // 지금 푸는 회: {key,name,five:[{id,order}],ox:[id],ans:{}, start, end, done}
+let tick = null;
+
+/* ── 데이터 ── */
+const get = (f) => fetch('data/' + encodeURIComponent(f) + '?v=' + V).then(r => { if (!r.ok) throw new Error(f + ' HTTP ' + r.status); return r.json(); });
+async function load() {
+  const [five, ox, sets, rounds] = await Promise.all([get('상법5지.json'), get('상법기말OX.json'), get('상법기말모의.json'), get('상법회차.json').catch(() => [])]);
+  five.forEach(([id,q,a,e,t,ch,u]) => FIVE[id] = {id,q,a,e,t,ch,u});
+  ox.forEach(([id,q,a,e,t,u]) => OX[id] = {id,q,a,e,t,u});
+  SETS = sets.sets; rounds.forEach(r => ROUNDS[r.key] = r.label);
+}
+
+/* ── 문항 표시 도우미 ── */
+// 5지 문제: "발문§ㄱ. …\nㄴ. …" — § 뒤는 보기 상자
+function split5(q) { const i = q.indexOf('§'); return i < 0 ? [q, ''] : [q.slice(0, i), q.slice(i + 1)]; }
+// OX 지문: "발문§지문". 발문 가운데 '다음 설명 중 옳은 것은?' 같은 물음은 걷고, 사실관계만 남긴다.
+function oxParts(q) {
+  let [stem, st] = split5(q);
+  stem = stem.replace(/\(\s*다툼이[^)]*\)/g, '').trim();
+  let ctx = stem;
+  const qi = stem.lastIndexOf('?');
+  if (qi >= 0) {
+    const head = stem.slice(0, qi);
+    let si = -1; head.replace(/[.。]\s|\n/g, (m, off) => { si = off + m.length; return m; });
+    const before = si < 0 ? '' : stem.slice(0, si).trim();       // 사실관계
+    const qpart = stem.slice(si < 0 ? 0 : si, qi + 1).trim();     // '…에 관한 설명 중 옳은 것은?'
+    const after = stem.slice(qi + 1).trim();                       // 물음 뒤 전제 (각 지문은 …)
+    if (before) ctx = before;
+    else {
+      const m = qpart.match(/^(.*?)(?:에\s*관한|에\s*대한|에\s*관하여|와\s*관련한|과\s*관련한|에\s*있어서)/);
+      if (m && !/^다음/.test(m[1].trim())) ctx = '〔' + m[1].replace(/\s*(?:｢상법｣상\s*)?이$/, '').replace(/[,\s]+$/, '').trim() + '〕';
+      else ctx = /^다음/.test(qpart) ? '' : qpart.replace(/,?\s*(?:｢상법｣상\s*)?(?:다음\s*)?(?:설명|내용)?\s*(?:중|으로)?\s*(?:옳|타당|틀|맞)[^?]*\?$/, '').trim();
+    }
+    if (after) ctx = (ctx ? ctx + '\n' : '') + after;
+  }
+  // 보기의 ㄱ.ㄴ. 기호나 ①② 같은 선지 머리를 떼어 지문만 남긴다
+  st = st.replace(/^\s*(?:[ㄱ-ㅎ]\.|[①-⑤])\s*/, '');
+  return { ctx, st };
+}
+const srcLabel = id => { const m = String(id).match(/^(변\d+|모\d+-\d)-(\d+)/); return m ? (ROUNDS[m[1]] || m[1]) + ' 문' + m[2] : id; };
+
+/* ── 세트 만들기 ── */
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newRun(key, name, fiveIds, oxIds) {
+  run = { key, name, five: fiveIds.map(id => ({ id, order: shuffle([0,1,2,3,4]) })), ox: oxIds.slice(), ans: {}, start: Date.now(), end: Date.now() + MIN * 60000, done: false };
+  ls.set(LS_RUN, run);
+}
+function okFive(r) { return r && !/출제 당시/.test(r.e) && Array.isArray(r.ch) && r.ch.length === 5 && r.ch.some(c => c[0] === r.a); }
+function okOx(r) { return r && typeof r.a === 'boolean' && !/출제 당시/.test(r.e) && split5(r.q)[1].length >= 12; }
+function wpick(pool, k, wf) {
+  pool = pool.slice(); const out = [];
+  while (out.length < k && pool.length) {
+    const ws = pool.map(wf), tot = ws.reduce((a, b) => a + b, 0);
+    let x = Math.random() * tot, i = 0; while (i < pool.length - 1 && (x -= ws[i]) > 0) i++;
+    out.push(pool[i]); pool.splice(i, 1);
+  }
+  return out;
+}
+async function wrongIds() {
+  const s = new Set(ls.get(LS_WRONG, []));
+  const u = uid();
+  if (u) {
+    for (const m of ['상법기말', '상법전체']) {
+      try {
+        const r = await fetch(`${FB_URL}/users/${encodeURIComponent(u)}/stats/${encodeURIComponent(m)}.json`);
+        const d = r.ok ? await r.json() : null;
+        if (d) for (const k in d) if (/^(wrong|aw_wrong)_/.test(k) && Array.isArray(d[k])) d[k].forEach(id => s.add(String(id)));
+      } catch {}
+      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+        if (k && k.startsWith(`hub_${u}_${m}_wrong_`)) (JSON.parse(localStorage.getItem(k)) || []).forEach(id => s.add(String(id))); } } catch {}
+    }
+  }
+  return s;
+}
+async function buildRandom(useWrong) {
+  const W = useWrong ? await wrongIds() : new Set();
+  const wrongParent = new Set([...W].map(id => id.split('.')[0]));
+  const recent = new Set((ls.get(LS_HIST, []).slice(-3)).flatMap(h => h.ids || []));
+  const f5 = Object.values(FIVE).filter(okFive), fo = Object.values(OX).filter(okOx);
+  const w5 = r => (wrongParent.has(r.id) ? 5 : 1) * (recent.has(r.id) ? 0.3 : 1) * (/^변(\d+)/.test(r.t) ? 1 + (+r.t.slice(1)) / 15 : 1.6);
+  let five = [];
+  for (const g in Q5) five = five.concat(wpick(f5.filter(r => GROUP[r.u] === g), Q5[g], w5));
+  const par = new Set(five.map(r => r.id));
+  let ox = [];
+  for (const g in QO) {
+    const used = new Set(ox.map(r => r.id.split('.')[0]));
+    ox = ox.concat(wpick(fo.filter(r => GROUP[r.u] === g && !par.has(r.id.split('.')[0]) && !used.has(r.id.split('.')[0])), QO[g],
+      r => (W.has(r.id) ? 6 : wrongParent.has(r.id.split('.')[0]) ? 3 : 1) * (oxParts(r.q).ctx.length > 60 ? 0.5 : 1)));
+  }
+  return { five: five.map(r => r.id), ox: ox.map(r => r.id), nWrong: W.size };
+}
+
+/* ── 화면: 첫 화면 ── */
+function home() {
+  stopTick(); window.scrollTo(0, 0);
+  $('#sheet').innerHTML = '';
+  $('#hdr').innerHTML = `<a href="index.html">‹ 선택형</a><span class="ttl">상법 기말 실전 모의</span>`;
+  const hist = ls.get(LS_HIST, []);
+  const best = k => { const h = hist.filter(x => x.key === k); return h.length ? h[h.length - 1] : null; };
+  const saved = ls.get(LS_RUN, null);
+  const lastTxt = h => h ? `<span class="last">최근<strong>${h.score}점</strong>${h.date}</span>` : '';
+  let html = `<h1>🎯 상법 기말 실전 모의</h1>
+  <p class="lead">실제 기말과 같은 꼴 — 선택형 30문(2.5점) + OX 15문(1점), 90점 만점, 60분. 범위는 「상법 기말대비」 회차(변시 1~15회 + 법전협 모의 2024~2026)이고, 5지 선지 배열은 풀 때마다 새로 섞여.</p>`;
+  if (saved && !saved.done) html += `<button class="setbtn resume" data-act="resume"><span class="ic">⏱️</span><span><b>이어 풀기 — ${esc(saved.name)}</b><small>${Object.keys(saved.ans).length}/45 표시 · 남은 시간 ${fmt(Math.max(0, saved.end - Date.now()))}</small></span></button>`;
+  SETS.forEach((s, i) => {
+    html += `<button class="setbtn" data-act="set" data-i="${i}"><span class="ic">${['①','②','③'][i] || '📝'}</span><span><b>${esc(s.name)}</b><small>고정 세트 · 단원 비율대로(회사법 19·총칙상행위 6·어음수표 3·보험 2 / OX 15)</small></span>${lastTxt(best('set' + i))}</button>`;
+  });
+  html += `<button class="setbtn" data-act="wrong"><span class="ic">🔁</span><span><b>오답 반영 랜덤 세트</b><small>기말대비·상법 전체에서 틀린 문항을 5배 더 자주 뽑아 · 같은 비율</small></span>${lastTxt(best('wrong'))}</button>
+  <button class="setbtn" data-act="rand"><span class="ic">🎲</span><span><b>완전 랜덤 세트</b><small>범위 안에서 새로 뽑음 · 최근 세 번 나온 문항은 덜 뽑아</small></span>${lastTxt(best('rand'))}</button>
+  <div class="card"><b>시험 안내 (12월 9일 수 15시, 60분)</b><ul class="rules">
+  <li>선택형 30문 × 2.5점 + OX형 15문 × 1점 = 90점 (전체 성적의 30%)</li>
+  <li>문제·지문 내용은 그대로, 선택지 배열만 바뀔 수 있음 → 이 모의도 번호를 섞어 둬서 「③이 답」식 기억은 안 통해</li>
+  <li>OX형은 범위 안 기출 지문을 그대로 인용 → 사례 지문은 사실관계를 회색 칸에 같이 보여 줘</li>
+  <li>판례 변경으로 정답이 바뀐 문항(출제 당시 정답 ≠ 현행)은 뽑지 않았어</li></ul></div>`;
+  if (hist.length) {
+    html += `<div class="card"><b>지난 기록</b><table class="units">` + hist.slice(-8).reverse().map(h =>
+      `<tr><td>${esc(h.name)}</td><td class="muted">${h.date}</td><td class="r"><b>${h.score}</b>/90</td><td class="r muted">${h.mins}분</td></tr>`).join('') + `</table></div>`;
+  }
+  $('#app').innerHTML = html;
+  $('#app').onclick = async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'resume') { run = saved; return exam(); }
+    const go = async () => {
+      if (act === 'set') { const s = SETS[+b.dataset.i]; newRun('set' + b.dataset.i, s.name, s.five, s.ox); }
+      else { b.querySelector('small').textContent = '뽑는 중…'; const r = await buildRandom(act === 'wrong');
+        newRun(act, act === 'wrong' ? `오답 반영 세트${r.nWrong ? '' : ' (오답 기록 없음 → 랜덤)'}` : '랜덤 세트', r.five, r.ox); }
+      exam();
+    };
+    if (saved && !saved.done) confirmBox('푸는 중인 회가 있어. 그건 버리고 새로 시작할까?', '새로 시작', go); else go();
+  };
+}
+
+/* ── 화면: 시험 ── */
+const fmt = ms => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+function stopTick() { if (tick) clearInterval(tick); tick = null; }
+function exam() {
+  window.scrollTo(0, 0);
+  $('#hdr').innerHTML = `<button class="lnk" id="bk">‹ 나가기</button><span class="ttl">${esc(run.name)}</span><span class="prog" id="prog"></span><span class="timer" id="tm"></span>`;
+  $('#bk').onclick = () => home();
+  let html = `<div class="part">Ⅰ. 선택형 <small>1~30번 · 각 2.5점</small></div>`;
+  run.five.forEach((it, i) => {
+    const r = FIVE[it.id]; const [stem, box] = split5(r.q);
+    html += `<div class="q" id="q${i + 1}"><div class="hd"><span class="no">${i + 1}.</span></div>
+      <div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
+      ${it.order.map((o, k) => `<button class="ch" data-q="${i + 1}" data-v="${k}"><span class="n">${NUM[k]}</span><span>${esc(r.ch[o][1])}</span></button>`).join('')}</div>`;
+  });
+  html += `<div class="part">Ⅱ. OX형 <small>31~45번 · 각 1점 · 옳으면 O, 틀리면 X</small></div>`;
+  run.ox.forEach((id, j) => {
+    const r = OX[id], n = 31 + j, p = oxParts(r.q);
+    html += `<div class="q" id="q${n}"><div class="hd"><span class="no">${n}.</span></div>
+      ${p.ctx ? `<div class="ctx">${esc(p.ctx)}</div>` : ''}<div class="stem" style="font-weight:500">${esc(p.st)}</div>
+      <div class="oxrow"><button class="oxb" data-q="${n}" data-v="O">O</button><button class="oxb" data-q="${n}" data-v="X">X</button></div></div>`;
+  });
+  html += `<button class="btn pri full" id="submit" style="margin-top:18px">답안 제출하고 채점</button>`;
+  $('#app').innerHTML = html;
+  $('#sheet').innerHTML = `<div class="sheet"><div class="in"><div class="cells" id="cells">${Array.from({length: 45}, (_, i) =>
+    `<button class="cell${i >= 30 ? ' ox' : ''}" data-go="${i + 1}">${i + 1}<b></b></button>`).join('')}</div>
+    <div class="row"><span class="muted" id="cnt" style="flex:1"></span><button class="btn pri" id="submit2">제출</button></div></div></div>`;
+  $('#app').onclick = e => {
+    const b = e.target.closest('[data-q]'); if (!b) return;
+    const q = b.dataset.q, v = b.dataset.v;
+    if (run.ans[q] === v) delete run.ans[q]; else run.ans[q] = v;     // 같은 것을 한 번 더 누르면 지움
+    ls.set(LS_RUN, run); paint();
+  };
+  $('#cells').onclick = e => { const b = e.target.closest('[data-go]'); if (b) document.getElementById('q' + b.dataset.go).scrollIntoView({behavior: 'smooth', block: 'start'}); };
+  const ask = () => { const left = 45 - Object.keys(run.ans).length;
+    confirmBox(left ? `아직 ${left}문항을 안 골랐어. 그래도 제출할까?` : '제출하고 채점할까?', '제출', finish); };
+  $('#submit').onclick = ask; $('#submit2').onclick = ask;
+  paint();
+  stopTick(); tick = setInterval(timer, 1000); timer();
+}
+function paint() {
+  document.querySelectorAll('[data-q]').forEach(b => b.classList.toggle('sel', run.ans[b.dataset.q] === b.dataset.v));
+  document.querySelectorAll('#cells .cell').forEach(c => { const a = run.ans[c.dataset.go];
+    c.querySelector('b').textContent = a == null ? '' : (/^\d$/.test(a) ? NUM[+a] : a); c.classList.toggle('done', a != null); });
+  const n = Object.keys(run.ans).length;
+  $('#prog').textContent = `${n}/45`; $('#cnt').textContent = `표시 ${n}/45 · 번호를 누르면 그 문제로 가`;
+}
+function timer() {
+  const left = run.end - Date.now(), el = $('#tm'); if (!el) return;
+  if (left <= 0) { el.textContent = '00:00'; el.className = 'timer over'; stopTick(); toast('시간 끝! 자동으로 제출했어.'); finish(); return; }
+  el.textContent = fmt(left); el.className = 'timer' + (left < 5 * 60000 ? ' warn' : '');
+}
+
+/* ── 채점 ── */
+function grade(rn) {
+  const items = [];
+  rn.five.forEach((it, i) => { const r = FIVE[it.id], n = i + 1;
+    const correctK = it.order.findIndex(o => r.ch[o][0] === r.a);
+    const my = rn.ans[n] == null ? null : +rn.ans[n];
+    items.push({ n, kind: 5, r, it, correctK, my, ok: my === correctK, pts: 2.5 }); });
+  rn.ox.forEach((id, j) => { const r = OX[id], n = 31 + j, my = rn.ans[n] || null, cor = r.a ? 'O' : 'X';
+    items.push({ n, kind: 1, r, cor, my, ok: my === cor, pts: 1 }); });
+  const score = items.reduce((s, x) => s + (x.ok ? x.pts : 0), 0);
+  return { items, score };
+}
+function finish() {
+  stopTick();
+  run.done = true; run.fin = Math.min(Date.now(), run.end);
+  const g = grade(run);
+  const wrongs = g.items.filter(x => !x.ok).map(x => x.r.id);
+  const W = new Set(ls.get(LS_WRONG, [])); wrongs.forEach(id => W.add(id)); g.items.filter(x => x.ok).forEach(x => W.delete(x.r.id));
+  ls.set(LS_WRONG, [...W]);
+  const d = new Date(); const hist = ls.get(LS_HIST, []);
+  hist.push({ key: run.key, name: run.name, score: g.score, mins: Math.round((run.fin - run.start) / 60000), date: `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`,
+    ids: [...run.five.map(x => x.id), ...run.ox] });
+  ls.set(LS_HIST, hist.slice(-40));
+  ls.set(LS_RUN, run);
+  result(run, 'wrong');
+}
+
+/* ── 화면: 결과·해설 ── */
+function result(rn, filter) {
+  window.scrollTo(0, 0); $('#sheet').innerHTML = '';
+  $('#hdr').innerHTML = `<button class="lnk" id="bk">‹ 처음</button><span class="ttl">채점 — ${esc(rn.name)}</span>`;
+  $('#bk').onclick = () => home();
+  const g = grade(rn), five = g.items.filter(x => x.kind === 5), ox = g.items.filter(x => x.kind === 1);
+  const c5 = five.filter(x => x.ok).length, co = ox.filter(x => x.ok).length;
+  const byArea = {}; g.items.forEach(x => { const a = AREA(x.r.u); (byArea[a] = byArea[a] || [0, 0]); byArea[a][1]++; if (x.ok) byArea[a][0]++; });
+  const byUnit = {}; g.items.forEach(x => { const u = x.r.u; (byUnit[u] = byUnit[u] || [0, 0]); byUnit[u][1]++; if (x.ok) byUnit[u][0]++; });
+  let html = `<div class="card score"><div class="big">${g.score}<small> / 90</small></div>
+    <div class="muted">${Math.round(((rn.fin || Date.now()) - rn.start) / 60000)}분 사용</div>
+    <div class="grid3"><div>선택형<b>${c5}/30</b>${c5 * 2.5}점</div><div>OX형<b>${co}/15</b>${co}점</div><div>안 고름<b>${g.items.filter(x => x.my == null).length}</b>문항</div></div></div>
+    <div class="card"><b>영역별</b><table class="units">${Object.entries(byArea).map(([a, [o, t]]) =>
+      `<tr><td>${a}</td><td class="r">${o}/${t}</td><td style="width:40%"><div class="bar"><i style="width:${o / t * 100}%"></i></div></td></tr>`).join('')}</table>
+    <details style="margin-top:8px"><summary class="muted">단원별 보기</summary><table class="units">${Object.entries(byUnit).sort((a, b) => (a[1][0] / a[1][1]) - (b[1][0] / b[1][1])).map(([u, [o, t]]) =>
+      `<tr><td>${UNIT_LABEL[u] || u}</td><td class="r">${o}/${t}</td></tr>`).join('')}</table></details></div>
+    <div class="tabs"><button data-f="wrong" class="${filter === 'wrong' ? 'on' : ''}">틀린 것만 (${g.items.filter(x => !x.ok).length})</button><button data-f="all" class="${filter === 'all' ? 'on' : ''}">전체 45</button></div>
+    <p class="muted">해설 속 ㄱ·①같은 번호는 원래 기출 번호야. 선지 옆 「원 ③」이 원래 번호.</p>`;
+  g.items.filter(x => filter === 'all' || !x.ok).forEach(x => {
+    const vd = x.my == null ? '<span class="verdict n">안 고름</span>' : x.ok ? '<span class="verdict o">정답</span>' : '<span class="verdict x">오답</span>';
+    if (x.kind === 5) {
+      const [stem, box] = split5(x.r.q);
+      html += `<div class="q"><div class="hd"><span class="no">${x.n}.</span>${vd}<span class="src">${esc(srcLabel(x.r.id))} · ${UNIT_LABEL[x.r.u] || ''}</span></div>
+        <div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
+        ${x.it.order.map((o, k) => `<div class="ch ${k === x.correctK ? 'ok' : k === x.my ? 'bad' : ''}"><span class="n">${NUM[k]}</span><span>${esc(x.r.ch[o][1])}<span class="orig">원 ${x.r.ch[o][0]}</span></span></div>`).join('')}
+        <div class="muted">정답 ${NUM[x.correctK]} (원 ${x.r.a})${x.my != null ? ` · 내 답 ${NUM[x.my]}` : ''}</div>
+        <details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${esc(x.r.e)}</div></details></div>`;
+    } else {
+      const p = oxParts(x.r.q);
+      html += `<div class="q"><div class="hd"><span class="no">${x.n}.</span>${vd}<span class="src">${esc(srcLabel(x.r.id))} ${esc((x.r.id.split('.')[1] || ''))} · ${UNIT_LABEL[x.r.u] || ''}</span></div>
+        ${p.ctx ? `<div class="ctx">${esc(p.ctx)}</div>` : ''}<div class="stem" style="font-weight:500">${esc(p.st)}</div>
+        <div class="muted" style="margin-top:6px">정답 <b style="color:var(--ink)">${x.cor}</b>${x.my ? ` · 내 답 ${x.my}` : ''}</div>
+        <details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${esc(x.r.e)}</div></details></div>`;
+    }
+  });
+  html += `<div style="display:flex;gap:8px;margin-top:16px"><button class="btn sec" style="flex:1" id="again">같은 세트 다시 (선지 새로 섞기)</button><button class="btn pri" style="flex:1" id="hm">다른 세트</button></div>`;
+  $('#app').innerHTML = html;
+  $('#app').onclick = e => {
+    const t = e.target.closest('[data-f]'); if (t) return result(rn, t.dataset.f);
+    if (e.target.id === 'hm') return home();
+    if (e.target.id === 'again') { newRun(rn.key, rn.name, rn.five.map(x => x.id), rn.ox); exam(); }
+  };
+}
+
+/* ── 작은 창 ── */
+function confirmBox(msg, yes, fn) {
+  $('#modal').innerHTML = `<div class="modal"><div class="bx"><p>${esc(msg)}</p><div class="row"><button class="btn sec" id="mn">취소</button><button class="btn pri" id="my">${esc(yes)}</button></div></div></div>`;
+  $('#mn').onclick = () => $('#modal').innerHTML = '';
+  $('#my').onclick = () => { $('#modal').innerHTML = ''; fn(); };
+}
+function toast(msg) {
+  $('#modal').innerHTML = `<div class="modal"><div class="bx"><p>${esc(msg)}</p><div class="row"><button class="btn pri" id="mo">확인</button></div></div></div>`;
+  $('#mo').onclick = () => $('#modal').innerHTML = '';
+}
+
+load().then(() => {
+  const saved = ls.get(LS_RUN, null);
+  if (saved && !saved.done && saved.end > Date.now() && /[?&]resume/.test(location.search)) { run = saved; exam(); } else home();
+}).catch(err => { $('#app').innerHTML = `<div class="loading">문항을 못 불러왔어 — ${esc(err.message)}<br><button class="btn sec" onclick="location.reload()">다시</button></div>`; });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && run && !run.done && tick) timer(); });
+</script>
+</body>
+</html>
