@@ -1339,6 +1339,8 @@ const BOOKS_3000 = [{
   test: q => /^15V/.test(String(q.id))
 }];
 const BOOKS_3000_1 = BOOKS_3000.slice(0, 1); // 15회 변시 문항이 없는 과목
+// 책 고르는 단추에 쓰는 짧은 이름(긴 이름은 단추 아래 설명에 그대로 둔다)
+const bookShort = l => l.replace(/^유니온 \S+ /, '유니온 ').replace(/ 기출지문총정리$/, '').replace(/^법전협 2026년 모의 원본$/, '2026 모의 원본');
 const BOOKS_MC5 = [{
   key: "byeon",
   label: "변호사시험 기출",
@@ -2457,7 +2459,10 @@ html,body{background:var(--bg);color:var(--tx);font-family:'Pretendard Variable'
   .hdr-user > .logout-btn{order:6;}
   /* 회독 단추 넷을 한 줄에(전에는 4회독만 아랫줄로 떨어졌다) */
   .pill-row.rounds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
-  .pill-row.rounds .pill{flex-direction:column;justify-content:center;gap:2px;padding-left:4px;padding-right:4px;}
+  .pill-row.rounds .pill{justify-content:center;height:38px;padding:0 4px;white-space:nowrap;}
+  .pill-row.seg.m2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .start-row > .start-btn{flex:1 1 0;}                      /* 시작 단추를 줄 폭에 맞춰 — 위 단추들과 끝을 맞춘다 */
+  .pill-row.seg .pill{font-size:12.5px;padding:0 6px;}
   body .topic-grid{grid-template-columns:repeat(2,1fr);} /* (뒤에 나오는 기본 규칙을 이기려고 body 를 붙였다) 단원·주제 칸을 두 줄로 — 한 줄씩이면 끝없이 내려간다 */
   body .rv-exp{text-align:left;}                            /* 양쪽 맞춤은 좁은 폭에서 낱말 사이가 벌어진다 */
   body .card{padding:18px 16px;}
@@ -2645,6 +2650,18 @@ html.light .subject-tab.on{color:#fff;}
 .star-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:6px;padding:2px 7px;margin-right:6px;letter-spacing:.3px;}
 .pill.star{border-color:#f59e0b;color:#f59e0b;}
 .pill.star.act{background:#f59e0b;color:#0d1117;}
+/* 한 줄 고르기 단추(.seg): 칸을 같은 폭으로 나눠 한 줄에 놓고, 단추 높이를 모두 같게 한다.
+   --n 은 한 줄의 칸 수. 좁은 폰에서는 넘치지 않게 칸 수를 줄인다(아래 @media). */
+.pill-row.seg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;max-width:620px;}
+.pill-row.seg .pill{justify-content:center;height:38px;padding:0 8px;white-space:nowrap;overflow:hidden;font-size:13px;line-height:1;min-width:0;}
+.pill-row.seg .pill .seg-lb{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.pill-row.seg .pill .cnt-badge{flex:none;line-height:1;position:relative;top:1px;}
+.seg-now{margin-top:8px;font-size:12px;color:var(--tx2);}
+.seg-now b{color:var(--gold);font-family:'IBM Plex Mono',monospace;font-weight:600;}
+.pill{position:relative;}
+.pill-row.rounds .pill{overflow:visible;}   /* 모서리 오답 수가 잘리지 않게 */
+.wrong-badge.corner{position:absolute;top:-6px;right:-4px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;
+  background:var(--er);color:#fff;border:2px solid var(--sf);font-size:10px;font-weight:700;line-height:13px;text-align:center;}
 .wrong-badge{font-size:10px;background:rgba(248,81,73,.15);color:var(--er);padding:1px 5px;border-radius:8px;border:1px solid rgba(248,81,73,.3);}
 .topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-top:12px;}
 .tc{background:var(--sf2);border:1px solid var(--bd2);border-radius:8px;padding:12px 13px;cursor:pointer;transition:all .15s;}
@@ -5187,17 +5204,22 @@ function App() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "card-title"
     }, "📚 책 선택"), /*#__PURE__*/React.createElement("div", {
-      className: "pill-row"
+      className: "pill-row seg m2",
+      style: {
+        "--n": Math.min(bs.length + 1, 4)
+      }
     }, /*#__PURE__*/React.createElement("button", {
       className: `pill ${bookNow === "all" ? "act" : ""}`,
       onClick: () => pick("all")
-    }, "전체 (책 구별 없이) ", /*#__PURE__*/React.createElement("span", {
+    }, "전체 ", /*#__PURE__*/React.createElement("span", {
       className: "cnt-badge"
     }, raw.length)), bs.map(b => /*#__PURE__*/React.createElement("button", {
       key: b.key,
       className: `pill ${bookNow === b.key ? "act" : ""}`,
       onClick: () => pick(b.key)
-    }, b.label, " ", /*#__PURE__*/React.createElement("span", {
+    }, /*#__PURE__*/React.createElement("span", {
+      className: "seg-lb"
+    }, bookShort(b.label)), " ", /*#__PURE__*/React.createElement("span", {
       className: "cnt-badge"
     }, raw.filter(b.test).length)))), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -5222,19 +5244,26 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
   }, "📖 회독 선택"), /*#__PURE__*/React.createElement("div", {
-    className: "pill-row rounds"
+    className: "pill-row rounds seg",
+    style: {
+      "--n": 4
+    }
   }, ROUNDS.map(r => /*#__PURE__*/React.createElement("button", {
     key: r,
     className: `pill ${cfgRound === r ? "act" : ""}`,
     onClick: () => setCfgRound(r)
   }, r, "회독", wCnt(r) > 0 && /*#__PURE__*/React.createElement("span", {
-    className: "wrong-badge"
-  }, "오답 ", wCnt(r)))))), isFinMod(activeModule) && /*#__PURE__*/React.createElement("div", {
+    className: "wrong-badge corner",
+    title: `오답 ${wCnt(r)}문제`
+  }, wCnt(r)))))), isFinMod(activeModule) && /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
   }, "🔀 푸는 방식"), /*#__PURE__*/React.createElement("div", {
-    className: "pill-row"
+    className: "pill-row seg",
+    style: {
+      "--n": 2
+    }
   }, [["mc", "5지선다"], ["ox", "OX"]].map(([m, lb]) => /*#__PURE__*/React.createElement("button", {
     key: m,
     className: `pill ${finMode === m ? "act" : ""}`,
@@ -5247,7 +5276,10 @@ function App() {
       marginTop: 14
     }
   }, "🗂 나누는 기준"), /*#__PURE__*/React.createElement("div", {
-    className: "pill-row"
+    className: "pill-row seg",
+    style: {
+      "--n": 2
+    }
   }, [["unit", "단원별"], ["round", "회차별"]].map(([a, lb]) => /*#__PURE__*/React.createElement("button", {
     key: a,
     className: `pill ${finAxis === a ? "act" : ""}`,
@@ -5333,7 +5365,10 @@ function App() {
     }, left > 0 ? `오늘 포함 ${left}일 남음` : "오늘 이후 날짜로 정해 주세요")), /*#__PURE__*/React.createElement("div", {
       style: lab
     }, "회독 수"), /*#__PURE__*/React.createElement("div", {
-      className: "pill-row"
+      className: "pill-row seg",
+      style: {
+        "--n": 4
+      }
     }, [1, 2, 3, 4].map(n => /*#__PURE__*/React.createElement("button", {
       key: n,
       className: `pill ${d.passes === n ? "act" : ""}`,
@@ -5344,7 +5379,10 @@ function App() {
     }, n, "회독"))), /*#__PURE__*/React.createElement("div", {
       style: lab
     }, "마무리 여유일"), /*#__PURE__*/React.createElement("div", {
-      className: "pill-row"
+      className: "pill-row seg",
+      style: {
+        "--n": 4
+      }
     }, [0, 1, 2, 3].map(n => /*#__PURE__*/React.createElement("button", {
       key: n,
       className: `pill ${d.buffer === n ? "act" : ""}`,
@@ -5362,7 +5400,10 @@ function App() {
     }, "시험 직전 이 기간에는 회독을 잡지 않고 누적 오답만 봅니다."), /*#__PURE__*/React.createElement("div", {
       style: lab
     }, "푸는 순서"), /*#__PURE__*/React.createElement("div", {
-      className: "pill-row"
+      className: "pill-row seg",
+      style: {
+        "--n": 2
+      }
     }, /*#__PURE__*/React.createElement("button", {
       className: `pill ${d.order === "topic" ? "act" : ""}`,
       onClick: () => setPlanEdit({
@@ -5608,7 +5649,10 @@ function App() {
     }, /*#__PURE__*/React.createElement("div", {
       className: "card-title"
     }, "🔀 푸는 방식"), /*#__PURE__*/React.createElement("div", {
-      className: "pill-row"
+      className: "pill-row seg",
+      style: {
+        "--n": 2
+      }
     }, [["ox", "OX", base.count], ["mc", "5지선다", pair.count]].map(([m, lb, n]) => /*#__PURE__*/React.createElement("button", {
       key: m,
       className: `pill ${cur === m ? "act" : ""}`,
@@ -5628,21 +5672,22 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
   }, "⏱ 시간 제한"), /*#__PURE__*/React.createElement("div", {
-    className: "pill-row"
+    className: "pill-row seg",
+    style: {
+      "--n": 3
+    }
   }, /*#__PURE__*/React.createElement("button", {
     className: `pill ${timerLevel === "off" ? "act" : ""}`,
     onClick: () => setTimerLevel("off")
   }, "끄기"), /*#__PURE__*/React.createElement("button", {
     className: `pill ${timerLevel === "avg" ? "act" : ""}`,
     onClick: () => setTimerLevel("avg")
-  }, "실전 평균 ", /*#__PURE__*/React.createElement("span", {
-    className: "cnt-badge"
-  }, "OX ", T_AVG_OX, "초 · 5지선다 ", fmtSec(T_AVG_Q))), /*#__PURE__*/React.createElement("button", {
+  }, "실전 평균"), /*#__PURE__*/React.createElement("button", {
     className: `pill ${timerLevel === "max" ? "act" : ""}`,
     onClick: () => setTimerLevel("max")
-  }, "최대 허용 ", /*#__PURE__*/React.createElement("span", {
-    className: "cnt-badge"
-  }, "OX ", T_MAX_OX, "초 · 5지선다 ", fmtSec(T_MAX_Q)))), /*#__PURE__*/React.createElement("div", {
+  }, "최대 허용")), /*#__PURE__*/React.createElement("div", {
+    className: "seg-now"
+  }, timerLevel === "off" ? "시간 제한 없이 풉니다." : /*#__PURE__*/React.createElement(React.Fragment, null, "한 문항 ", /*#__PURE__*/React.createElement("b", null, fmtSec(timerLevel === "avg" ? T_AVG_Q : T_MAX_Q)), " · OX 지문 ", /*#__PURE__*/React.createElement("b", null, timerLevel === "avg" ? T_AVG_OX : T_MAX_OX, "초"))), /*#__PURE__*/React.createElement("div", {
     style: {
       fontSize: 11,
       color: "var(--tx3)",
@@ -5654,7 +5699,10 @@ function App() {
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
   }, "🎯 문제 범위"), /*#__PURE__*/React.createElement("div", {
-    className: "pill-row"
+    className: "pill-row seg m2",
+    style: {
+      "--n": 3
+    }
   }, /*#__PURE__*/React.createElement("button", {
     className: `pill ${cfgMode === "all" ? "act" : ""}`,
     onClick: () => {
@@ -5663,24 +5711,13 @@ function App() {
     }
   }, "전체 ", /*#__PURE__*/React.createElement("span", {
     className: "cnt-badge"
-  }, TOTAL, "문제")), /*#__PURE__*/React.createElement("button", {
+  }, TOTAL)), /*#__PURE__*/React.createElement("button", {
     className: `pill blue ${cfgMode === "rnd100" ? "act" : ""}`,
     onClick: () => {
       setCfgMode("rnd100");
       setCfgTopics([]);
     }
-  }, "무작위 100문제 ", /*#__PURE__*/React.createElement("span", {
-    style: {
-      fontSize: 10,
-      background: "rgba(248,113,113,.18)",
-      color: "#f87171",
-      borderRadius: 5,
-      padding: "1px 5px",
-      marginLeft: 3,
-      fontWeight: 700,
-      letterSpacing: ".02em"
-    }
-  }, "⏱ ", fmtSec(timeFor((getAll() || [])[0], tLevel).limit))), /*#__PURE__*/React.createElement("button", {
+  }, "무작위 100"), /*#__PURE__*/React.createElement("button", {
     className: `pill ${cfgMode === "set100" ? "act" : ""}`,
     onClick: () => {
       setCfgMode("set100");
@@ -5697,17 +5734,17 @@ function App() {
       setCfgMode("star");
       setCfgTopics([]);
     }
-  }, "⭐ 중요문제 ", /*#__PURE__*/React.createElement("span", {
+  }, "⭐ 중요 ", /*#__PURE__*/React.createElement("span", {
     className: "cnt-badge"
-  }, getAll().filter(q => q.star).length, "문제")), wmCnt(cfgRound) > 0 && /*#__PURE__*/React.createElement("button", {
+  }, getAll().filter(q => q.star).length)), wmCnt(cfgRound) > 0 && /*#__PURE__*/React.createElement("button", {
     className: `pill red ${cfgMode === "wrong+marked" ? "act" : ""}`,
     onClick: () => {
       setCfgMode("wrong+marked");
       setCfgTopics([]);
     }
-  }, "오답+헷갈림 ", /*#__PURE__*/React.createElement("span", {
+  }, "오답·헷갈림 ", /*#__PURE__*/React.createElement("span", {
     className: "cnt-badge"
-  }, wmCnt(cfgRound), "문제"))), cfgMode === "rnd100" && /*#__PURE__*/React.createElement("div", {
+  }, wmCnt(cfgRound)))), cfgMode === "rnd100" && /*#__PURE__*/React.createElement("div", {
     style: {
       marginTop: 10,
       padding: "9px 14px",

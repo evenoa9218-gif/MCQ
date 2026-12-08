@@ -1085,6 +1085,8 @@ const BOOKS_3000 = [
   { key:"v15",  label:"제15회 변시(2026)", sub:"제15회 변호사시험(2026) 선택형 지문 — 3000제 뒤에 따로 넣은 문항", test: q => /^15V/.test(String(q.id)) },
 ];
 const BOOKS_3000_1 = BOOKS_3000.slice(0, 1);   // 15회 변시 문항이 없는 과목
+// 책 고르는 단추에 쓰는 짧은 이름(긴 이름은 단추 아래 설명에 그대로 둔다)
+const bookShort = l => l.replace(/^유니온 \S+ /, '유니온 ').replace(/ 기출지문총정리$/, '').replace(/^법전협 2026년 모의 원본$/, '2026 모의 원본');
 const BOOKS_MC5 = [
   { key:"byeon", label:"변호사시험 기출", sub:"법무부 변호사시험 선택형 원본 문제지 · 공식 정답", test: q => /^변/.test(String(q.id)) },
   { key:"moui",  label:"법전협 모의", sub:"법학전문대학원협의회 모의시험 선택형 원본 문제지 · 공식 정답", test: q => /^모/.test(String(q.id)) },
@@ -1688,7 +1690,10 @@ html,body{background:var(--bg);color:var(--tx);font-family:'Pretendard Variable'
   .hdr-user > .logout-btn{order:6;}
   /* 회독 단추 넷을 한 줄에(전에는 4회독만 아랫줄로 떨어졌다) */
   .pill-row.rounds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
-  .pill-row.rounds .pill{flex-direction:column;justify-content:center;gap:2px;padding-left:4px;padding-right:4px;}
+  .pill-row.rounds .pill{justify-content:center;height:38px;padding:0 4px;white-space:nowrap;}
+  .pill-row.seg.m2{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .start-row > .start-btn{flex:1 1 0;}                      /* 시작 단추를 줄 폭에 맞춰 — 위 단추들과 끝을 맞춘다 */
+  .pill-row.seg .pill{font-size:12.5px;padding:0 6px;}
   body .topic-grid{grid-template-columns:repeat(2,1fr);} /* (뒤에 나오는 기본 규칙을 이기려고 body 를 붙였다) 단원·주제 칸을 두 줄로 — 한 줄씩이면 끝없이 내려간다 */
   body .rv-exp{text-align:left;}                            /* 양쪽 맞춤은 좁은 폭에서 낱말 사이가 벌어진다 */
   body .card{padding:18px 16px;}
@@ -1876,6 +1881,18 @@ html.light .subject-tab.on{color:#fff;}
 .star-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f59e0b,#d97706);border-radius:6px;padding:2px 7px;margin-right:6px;letter-spacing:.3px;}
 .pill.star{border-color:#f59e0b;color:#f59e0b;}
 .pill.star.act{background:#f59e0b;color:#0d1117;}
+/* 한 줄 고르기 단추(.seg): 칸을 같은 폭으로 나눠 한 줄에 놓고, 단추 높이를 모두 같게 한다.
+   --n 은 한 줄의 칸 수. 좁은 폰에서는 넘치지 않게 칸 수를 줄인다(아래 @media). */
+.pill-row.seg{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:6px;max-width:620px;}
+.pill-row.seg .pill{justify-content:center;height:38px;padding:0 8px;white-space:nowrap;overflow:hidden;font-size:13px;line-height:1;min-width:0;}
+.pill-row.seg .pill .seg-lb{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.pill-row.seg .pill .cnt-badge{flex:none;line-height:1;position:relative;top:1px;}
+.seg-now{margin-top:8px;font-size:12px;color:var(--tx2);}
+.seg-now b{color:var(--gold);font-family:'IBM Plex Mono',monospace;font-weight:600;}
+.pill{position:relative;}
+.pill-row.rounds .pill{overflow:visible;}   /* 모서리 오답 수가 잘리지 않게 */
+.wrong-badge.corner{position:absolute;top:-6px;right:-4px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;
+  background:var(--er);color:#fff;border:2px solid var(--sf);font-size:10px;font-weight:700;line-height:13px;text-align:center;}
 .wrong-badge{font-size:10px;background:rgba(248,81,73,.15);color:var(--er);padding:1px 5px;border-radius:8px;border:1px solid rgba(248,81,73,.3);}
 .topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px;margin-top:12px;}
 .tc{background:var(--sf2);border:1px solid var(--bd2);border-radius:8px;padding:12px 13px;cursor:pointer;transition:all .15s;}
@@ -3574,13 +3591,13 @@ function App() {
                   return (
                     <div className="card">
                       <div className="card-title">📚 책 선택</div>
-                      <div className="pill-row">
+                      <div className="pill-row seg m2" style={{"--n":Math.min(bs.length+1,4)}}>
                         <button className={`pill ${bookNow==="all"?"act":""}`} onClick={()=>pick("all")}>
-                          전체 (책 구별 없이) <span className="cnt-badge">{raw.length}</span>
+                          전체 <span className="cnt-badge">{raw.length}</span>
                         </button>
                         {bs.map(b => (
                           <button key={b.key} className={`pill ${bookNow===b.key?"act":""}`} onClick={()=>pick(b.key)}>
-                            {b.label} <span className="cnt-badge">{raw.filter(b.test).length}</span>
+                            <span className="seg-lb">{bookShort(b.label)}</span> <span className="cnt-badge">{raw.filter(b.test).length}</span>
                           </button>
                         ))}
                       </div>
@@ -3595,11 +3612,11 @@ function App() {
                 })()}
                 <div className="card">
                   <div className="card-title">📖 회독 선택</div>
-                  <div className="pill-row rounds">
+                  <div className="pill-row rounds seg" style={{"--n":4}}>
                     {ROUNDS.map(r=>(
                       <button key={r} className={`pill ${cfgRound===r?"act":""}`} onClick={()=>setCfgRound(r)}>
                         {r}회독
-                        {wCnt(r)>0&&<span className="wrong-badge">오답 {wCnt(r)}</span>}
+                        {wCnt(r)>0&&<span className="wrong-badge corner" title={`오답 ${wCnt(r)}문제`}>{wCnt(r)}</span>}
                       </button>
                     ))}
                   </div>
@@ -3607,7 +3624,7 @@ function App() {
                 {isFinMod(activeModule) && (
                   <div className="card">
                     <div className="card-title">🔀 푸는 방식</div>
-                    <div className="pill-row">
+                    <div className="pill-row seg" style={{"--n":2}}>
                       {[["mc","5지선다"],["ox","OX"]].map(([m,lb])=>(
                         <button key={m} className={`pill ${finMode===m?"act":""}`} onClick={()=>changeFinMode(m)}>
                           {lb} <span className="cnt-badge">{FIN_RAW(activeModule, m).length}</span>
@@ -3615,7 +3632,7 @@ function App() {
                       ))}
                     </div>
                     <div className="card-title" style={{marginTop:14}}>🗂 나누는 기준</div>
-                    <div className="pill-row">
+                    <div className="pill-row seg" style={{"--n":2}}>
                       {[["unit","단원별"],["round","회차별"]].map(([a,lb])=>(
                         <button key={a} className={`pill ${finAxis===a?"act":""}`} onClick={()=>changeFinAxis(a)}>
                           {lb}
@@ -3668,20 +3685,20 @@ function App() {
                           <span style={{fontSize:12,color:"var(--tx3)"}}>{left > 0 ? `오늘 포함 ${left}일 남음` : "오늘 이후 날짜로 정해 주세요"}</span>
                         </div>
                         <div style={lab}>회독 수</div>
-                        <div className="pill-row">
+                        <div className="pill-row seg" style={{"--n":4}}>
                           {[1,2,3,4].map(n=>(
                             <button key={n} className={`pill ${d.passes===n?"act":""}`} onClick={()=>setPlanEdit({...d,passes:n})}>{n}회독</button>
                           ))}
                         </div>
                         <div style={lab}>마무리 여유일</div>
-                        <div className="pill-row">
+                        <div className="pill-row seg" style={{"--n":4}}>
                           {[0,1,2,3].map(n=>(
                             <button key={n} className={`pill ${d.buffer===n?"act":""}`} onClick={()=>setPlanEdit({...d,buffer:n})}>{n===0?"없음":`${n}일`}</button>
                           ))}
                         </div>
                         <div style={{fontSize:11,color:"var(--tx3)",marginTop:6,lineHeight:1.6}}>시험 직전 이 기간에는 회독을 잡지 않고 누적 오답만 봅니다.</div>
                         <div style={lab}>푸는 순서</div>
-                        <div className="pill-row">
+                        <div className="pill-row seg" style={{"--n":2}}>
                           <button className={`pill ${d.order==="topic"?"act":""}`} onClick={()=>setPlanEdit({...d,order:"topic"})}>
                             {isFinMod(activeModule) ? (finAxis==="unit"?"단원순":"회차순") : "주제순"}
                           </button>
@@ -3795,7 +3812,7 @@ function App() {
                   return (
                     <div className="card">
                       <div className="card-title">🔀 푸는 방식</div>
-                      <div className="pill-row">
+                      <div className="pill-row seg" style={{"--n":2}}>
                         {[["ox","OX", base.count],["mc","5지선다", pair.count]].map(([m,lb,n])=>(
                           <button key={m} className={`pill ${cur===m?"act":""}`} onClick={()=>go(m)}>
                             {lb} <span className="cnt-badge">{n}</span>
@@ -3813,15 +3830,13 @@ function App() {
                 {/* ── 시간 제한 ── */}
                 <div className="card">
                   <div className="card-title">⏱ 시간 제한</div>
-                  <div className="pill-row">
+                  <div className="pill-row seg" style={{"--n":3}}>
                     <button className={`pill ${timerLevel==="off"?"act":""}`} onClick={()=>setTimerLevel("off")}>끄기</button>
-                    <button className={`pill ${timerLevel==="avg"?"act":""}`} onClick={()=>setTimerLevel("avg")}>
-                      실전 평균 <span className="cnt-badge">OX {T_AVG_OX}초 · 5지선다 {fmtSec(T_AVG_Q)}</span>
-                    </button>
-                    <button className={`pill ${timerLevel==="max"?"act":""}`} onClick={()=>setTimerLevel("max")}>
-                      최대 허용 <span className="cnt-badge">OX {T_MAX_OX}초 · 5지선다 {fmtSec(T_MAX_Q)}</span>
-                    </button>
+                    <button className={`pill ${timerLevel==="avg"?"act":""}`} onClick={()=>setTimerLevel("avg")}>실전 평균</button>
+                    <button className={`pill ${timerLevel==="max"?"act":""}`} onClick={()=>setTimerLevel("max")}>최대 허용</button>
                   </div>
+                  <div className="seg-now">{timerLevel==="off" ? "시간 제한 없이 풉니다."
+                    : <>한 문항 <b>{fmtSec(timerLevel==="avg"?T_AVG_Q:T_MAX_Q)}</b> · OX 지문 <b>{timerLevel==="avg"?T_AVG_OX:T_MAX_OX}초</b></>}</div>
                   <div style={{fontSize:11,color:"var(--tx3)",marginTop:8,lineHeight:1.7}}>
                     변호사시험 {EXAM_TIME.subject} 선택형은 {EXAM_TIME.n}문항 {EXAM_TIME.min}분입니다. 검토와 답안 표기에 {EXAM_TIME.reserve}분을 남기면 한 문항에 평균 {fmtSec(T_AVG_Q)}를 쓸 수 있습니다.
                     {" "}세 문항 중 두 문항을 평균의 3/4 시간에 풀면 어려운 한 문항에는 {fmtSec(T_MAX_Q)}까지 쓸 수 있습니다.
@@ -3830,12 +3845,12 @@ function App() {
                 </div>
                 <div className="card">
                   <div className="card-title">🎯 문제 범위</div>
-                  <div className="pill-row">
+                  <div className="pill-row seg m2" style={{"--n":3}}>
                     <button className={`pill ${cfgMode==="all"?"act":""}`} onClick={()=>{setCfgMode("all");setCfgTopics([]);}}>
-                      전체 <span className="cnt-badge">{TOTAL}문제</span>
+                      전체 <span className="cnt-badge">{TOTAL}</span>
                     </button>
                     <button className={`pill blue ${cfgMode==="rnd100"?"act":""}`} onClick={()=>{setCfgMode("rnd100");setCfgTopics([]);}}>
-                      무작위 100문제 <span style={{fontSize:10,background:"rgba(248,113,113,.18)",color:"#f87171",borderRadius:5,padding:"1px 5px",marginLeft:3,fontWeight:700,letterSpacing:".02em"}}>⏱ {fmtSec(timeFor((getAll()||[])[0], tLevel).limit)}</span>
+                      무작위 100
                     </button>
                     <button className={`pill ${cfgMode==="set100"?"act":""}`} onClick={()=>{setCfgMode("set100");setCfgTopics([]);}}>
                       100문제씩 <span className="cnt-badge">{Math.ceil(TOTAL/100)}세트</span>
@@ -3844,11 +3859,11 @@ function App() {
                       {(activeModule==="회차모아" || (isFinMod(activeModule) && finAxis==="round")) ? "회차 선택" : isFinMod(activeModule) ? "단원 선택" : "주제 선택"}
                     </button>
                     <button className={`pill star ${cfgMode==="star"?"act":""}`} onClick={()=>{setCfgMode("star");setCfgTopics([]);}}>
-                      ⭐ 중요문제 <span className="cnt-badge">{getAll().filter(q=>q.star).length}문제</span>
+                      ⭐ 중요 <span className="cnt-badge">{getAll().filter(q=>q.star).length}</span>
                     </button>
                     {wmCnt(cfgRound)>0&&(
                       <button className={`pill red ${cfgMode==="wrong+marked"?"act":""}`} onClick={()=>{setCfgMode("wrong+marked");setCfgTopics([]);}}>
-                        오답+헷갈림 <span className="cnt-badge">{wmCnt(cfgRound)}문제</span>
+                        오답·헷갈림 <span className="cnt-badge">{wmCnt(cfgRound)}</span>
                       </button>
                     )}
                   </div>
