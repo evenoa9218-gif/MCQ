@@ -1848,6 +1848,9 @@ html.light .subject-tab.on{color:#fff;}
 .module-card.civ-proc .module-accent{display:none;}
 .module-card.civ-proc .soon-badge{background:rgba(121,192,255,.15);color:#79c0ff;border:1px solid rgba(121,192,255,.25);}
 .module-card{background:var(--sf);border:1px solid var(--bd);border-radius:4px;padding:22px 20px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.18);}
+/* 카드 높이가 같은 줄에서 같으므로, 문제 수·진도 막대를 카드 바닥에 붙여 줄마다 높이를 맞춘다 */
+.module-card{display:flex;flex-direction:column;}
+.module-card > .module-stats{margin-top:auto;padding-top:10px;}
 .module-card.active:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(46,98,130,.2);}
 .module-card.soon{opacity:.55;cursor:not-allowed;}
 .module-card.soon:hover{transform:none;}
@@ -2097,6 +2100,9 @@ html.light .subject-tab.on{color:#fff;}
 .resume-new:hover{border-color:var(--tx);color:var(--tx);}
 /* 아카이브 회독 */
 .arch-round-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+/* 회독 고르기: 넷을 같은 폭으로 한 줄에 */
+.arch-round-tabs{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:520px;}
+.arch-round-tabs .art{display:flex;align-items:center;justify-content:center;gap:5px;height:34px;padding:0 6px;white-space:nowrap;}
 .art{padding:5px 14px;border-radius:16px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx3);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
 .art:hover{border-color:var(--gold);color:var(--gold);}
 .art.act{background:var(--gold);border-color:var(--gold);color:#0d1117;}
@@ -3533,7 +3539,7 @@ function App() {
                       <div className="module-name">{card.label}{mod.parent && <span className="cnt-badge" style={{marginLeft:6,verticalAlign:"middle"}}>5지선다</span>}</div>
                       <div className="module-sub">{mod.subtitle}</div>
                       {/* 상법 기말 실전 모의(mock.html) — 5지 30 + OX 15, 60분. 카드 클릭과 따로 연다 */}
-                      {card.id === "상법기말" && <a className="mock-link" href="mock.html" onClick={e => e.stopPropagation()}>⏱ 기말 실전 모의 (30+OX15 · 60분)</a>}
+                      {card.id === "상법기말" && <a className="mock-link" href="mock.html" onClick={e => e.stopPropagation()}>⏱ 실전 모의 60분</a>}
                       {(card.books || mod.books) && (
                         <div className="module-books">📘 {(card.books || mod.books).map(b => b.label).join(" · ")}</div>
                       )}
@@ -3591,11 +3597,12 @@ function App() {
                   return (
                     <div className="card">
                       <div className="card-title">📚 책 선택</div>
-                      <div className="pill-row seg m2" style={{"--n":Math.min(bs.length+1,4)}}>
+                      <div className="pill-row seg m2" style={{"--n":2}}>
                         <button className={`pill ${bookNow==="all"?"act":""}`} onClick={()=>pick("all")}>
                           전체 <span className="cnt-badge">{raw.length}</span>
                         </button>
-                        {bs.map(b => (
+                        {/* 두 칸씩 놓일 때 유니온 기출편·모의편이 오른쪽 위아래로 붙게, 넷이면 「기출 원본」을 둘째 줄 왼쪽에 둔다 */}
+                        {(bs.length===3 && bs[2].key==="orig" ? [bs[0],bs[2],bs[1]] : bs).map(b => (
                           <button key={b.key} className={`pill ${bookNow===b.key?"act":""}`} onClick={()=>pick(b.key)}>
                             <span className="seg-lb">{bookShort(b.label)}</span> <span className="cnt-badge">{raw.filter(b.test).length}</span>
                           </button>
@@ -4209,20 +4216,20 @@ function App() {
               {awTotal(archRound)>0 ? (
                 <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>
                   {awCnt(archRound)>0&&(
-                    <button className="retry-btn" style={{flex:1,margin:0}}
+                    <button className="retry-btn" style={{flex:"1 1 0",minWidth:0,margin:0}}
                       onClick={()=>launchQuiz(archRound,"aw_wrong",[])}>
-                      ↺ {archRound}회독 오답 {awCnt(archRound)}문제 풀기
+                      ↺ 오답 {awCnt(archRound)}문제
                     </button>
                   )}
                   {amCnt(archRound)>0&&(
-                    <button className="retry-btn mk" style={{flex:1,margin:0}}
+                    <button className="retry-btn mk" style={{flex:"1 1 0",minWidth:0,margin:0}}
                       onClick={()=>launchQuiz(archRound,"aw_mark",[])}>
-                      ↺ {archRound}회독 헷갈림 {amCnt(archRound)}문제 풀기
+                      ↺ 헷갈림 {amCnt(archRound)}문제
                     </button>
                   )}
-                  <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
+                  <button className="retry-btn" style={{flex:"1 1 0",minWidth:0,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
                     onClick={()=>launchQuiz(archRound,"aw_all",[])}>
-                    ↺ {archRound}회독 전체 ({awTotal(archRound)}문제)
+                    ↺ 전체 {awTotal(archRound)}문제
                   </button>
                 </div>
               ) : (
@@ -4319,7 +4326,7 @@ function App() {
                     <button className="retry-btn" style={{flex:1,margin:0}} disabled={!curSrc || !curSrc.pool.length}
                       onClick={()=>launchQuiz(cfgRound,"review",curSrc.pool.map(q=>String(q.id)),null,true)}>
                       ▶ 풀기{R.srcs.length > 1 && curSrc ? ` (${curSrc.title} ${curSrc.pool.length})` : ''}</button>
-                    <button className="retry-btn mk" style={{flex:1,margin:0}} disabled={!R.n}
+                    <button className="retry-btn mk" style={{flex:"1 1 0",minWidth:0,margin:0}} disabled={!R.n}
                       onClick={()=>set({show:!rv.show})}>{rv.show ? '▲ 목록 접기' : '📋 목록 보기'}</button>
                   </div>
                   <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:8}}>
@@ -4328,10 +4335,10 @@ function App() {
                         <button key={s.key} className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
                           disabled={!s.pool.length} onClick={()=>openReviewPdf(R, s.key)}>📄 {s.title} PDF ({s.pool.length})</button>
                       ))}
-                      <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.14)",fontWeight:700}}
+                      <button className="retry-btn" style={{flex:"1 1 0",minWidth:0,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.14)",fontWeight:700}}
                         disabled={!R.n} onClick={()=>openReviewPdf(R, 'all')}>📄 한 파일로 (OX + 5지)</button>
                     </>) : (
-                      <button className="retry-btn" style={{flex:1,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
+                      <button className="retry-btn" style={{flex:"1 1 0",minWidth:0,margin:0,borderColor:"var(--gold)",color:"var(--gold)",background:"rgba(212,168,83,.08)"}}
                         disabled={!R.n} onClick={()=>openReviewPdf(R, 'all')}>📄 PDF로 저장</button>
                     )}
                   </div>
