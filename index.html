@@ -2522,6 +2522,7 @@ html.light .subject-tab.on{color:#fff;}
 .logout-btn:hover{color:var(--er);}
 
 /* 탭 */
+.tab-back{align-self:center;flex:none;margin:0 6px 6px 0;padding:0 12px;height:30px;border-radius:15px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx2);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;}
 .tabs{display:flex;gap:2px;padding:10px 14px 0;border-bottom:1px solid var(--bd2);background:var(--sf);overflow-x:auto;}
 .tab{padding:8px 16px;font-size:13px;font-weight:500;color:var(--tx3);cursor:pointer;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;white-space:nowrap;background:transparent;transition:all .15s;}
 .tab:hover{color:var(--tx2);}
@@ -5052,7 +5053,18 @@ function App() {
     }
   }, "로그아웃"))), /*#__PURE__*/React.createElement("div", {
     className: "tabs"
-  }, [["hub", "모듈 선택"], activeModule && getMod()?.status === "active" ? ["quiz", "퀴즈"] : null, activeModule && getMod()?.status === "active" ? ["archive", "오답 아카이브"] : null, isAdmin ? ["admin", "관리자"] : null].filter(Boolean).map(([t, l]) => /*#__PURE__*/React.createElement("button", {
+  }, screen !== "hub" && /*#__PURE__*/React.createElement("button", {
+    className: "tab-back",
+    onClick: () => {
+      if (screen === "quiz" && inQuiz) {
+        exitQuiz();
+        return;
+      }
+      setScreen("hub");
+      setInQuiz(false);
+      setDone(false);
+    }
+  }, "‹ 뒤로"), [["hub", "모듈 선택"], activeModule && getMod()?.status === "active" ? ["quiz", "퀴즈"] : null, activeModule && getMod()?.status === "active" ? ["archive", "오답 아카이브"] : null, isAdmin ? ["admin", "관리자"] : null].filter(Boolean).map(([t, l]) => /*#__PURE__*/React.createElement("button", {
     key: t,
     className: `tab ${screen === t ? "act" : ""}`,
     onClick: () => {
