@@ -909,6 +909,7 @@ function ensureModuleData(id) {
       throw err;
     }); // 실패는 다시 시도할 수 있게 둔다
   }
+
   return MODULE_PENDING[id];
 }
 
@@ -979,6 +980,7 @@ function sessionOf(mod, rawId) {
   };
   return null; // 과거 기출(숫자 id)·기타는 회차 모아풀기 대상이 아니다
 }
+
 let 회차모아_DATA = [];
 MODULE_LOADERS["회차모아"] = () => Promise.all(SESS_MODS.map(m => ensureModuleData(m))).then(() => {
   const out = [];
@@ -1194,7 +1196,7 @@ const FIN_DATA = mid => {
   const k = mid + ':' + FIN_MODE + ':' + FIN_AXIS;
   if (!FIN_CACHE[k]) FIN_CACHE[k] = FIN_RAW(mid).map(q => ({
     ...q,
-    topic: FIN_AXIS === 'unit' ? q.unit : q.round
+    topic: FIN_AXIS === 'unit' ? q.sub || q.unit : q.round
   }));
   return FIN_CACHE[k];
 };
@@ -1203,12 +1205,132 @@ const FIN_TOPICS = mid => {
   if (FIN_AXIS === 'round') return FIN_MODS[mid].rounds;
   const k = mid + ':topics:' + FIN_MODE;
   if (!FIN_CACHE[k]) {
-    const has = new Set(FIN_RAW(mid).map(q => q.unit));
-    FIN_CACHE[k] = SANG_TOPICS_OX.filter(t => has.has(t.key));
+    const has = new Set(FIN_RAW(mid).map(q => q.sub || q.unit));
+    FIN_CACHE[k] = SANG_TOPICS_OX.flatMap(t => [...(FIN_SUBS[t.key] || []), t]).filter(t => has.has(t.key));
   }
   return FIN_CACHE[k];
 };
-const isFinId = id => /^[변모]\d/.test(String(id)); // 기말범위 문항 id (김남훈 쪽은 001.① 꼴)
+const isFinId = id => /^[변모]\d/.test(String(id));
+/* 큰 단원 쪼개기 (2026-12-09): 문항이 100을 넘던 단원(OX 기준 회사의 기관 696 · 기업재무 248 · 주식과 주주 221 ·
+   상행위 통칙 181 · 보험법 166 · 구조변경 143 · 상행위 각칙 105)을 쟁점이 겹치는 것끼리 하위 단원으로 나눴다.
+   하위 단원은 문항 데이터 끝 칸(5지 [7] · OX [6])에 적혀 있고, 단원별로 풀 때 큰 단원 대신 이 칸을 쓴다.
+   큰 단원 칸([6]/[5])은 그대로 둔다 — 실전 모의(mock.html)의 단원 비율·PDF 묶음이 그 칸을 쓴다.
+   기말대비 데이터에만 있다(상법 전체는 큰 단원 그대로). 나눈 규칙: 각 하위 단원 OX 80지문 이하. */
+const FIN_SUBS = {
+  "회사의기관": [{
+    key: "기관_총회소집",
+    label: "회사의 기관 · 주주총회 소집·주주제안"
+  }, {
+    key: "기관_의결권",
+    label: "회사의 기관 · 의결권·결의 요건"
+  }, {
+    key: "기관_결의취소",
+    label: "회사의 기관 · 주주총회결의 취소의 소"
+  }, {
+    key: "기관_결의무효",
+    label: "회사의 기관 · 결의 무효·부존재·부당결의"
+  }, {
+    key: "기관_이사선임",
+    label: "회사의 기관 · 이사 선임·종임·임기"
+  }, {
+    key: "기관_가처분",
+    label: "회사의 기관 · 이사해임의 소·직무집행정지 가처분"
+  }, {
+    key: "기관_이사회",
+    label: "회사의 기관 · 이사회 소집·결의·권한"
+  }, {
+    key: "기관_대표이사",
+    label: "회사의 기관 · 대표이사·표현대표·집행임원"
+  }, {
+    key: "기관_이사의무",
+    label: "회사의 기관 · 이사의 의무·보수(경업·자기거래)"
+  }, {
+    key: "기관_이사책임",
+    label: "회사의 기관 · 이사의 책임(회사·제3자)"
+  }, {
+    key: "기관_대표소송",
+    label: "회사의 기관 · 대표소송·유지청구"
+  }, {
+    key: "기관_감사",
+    label: "회사의 기관 · 감사·감사위원회·검사인"
+  }, {
+    key: "기관_회사소송",
+    label: "회사의 기관 · 회사소송 일반(관할·당사자적격)"
+  }],
+  "기업재무": [{
+    key: "재무_신주발행",
+    label: "기업재무 · 신주발행·신주인수권"
+  }, {
+    key: "재무_신주무효",
+    label: "기업재무 · 신주발행 하자(유지·무효)"
+  }, {
+    key: "재무_자본금",
+    label: "기업재무 · 자본금·자본금감소"
+  }, {
+    key: "재무_회계배당",
+    label: "기업재무 · 회계·준비금·이익배당"
+  }, {
+    key: "재무_사채",
+    label: "기업재무 · 사채·전환사채·신주인수권부사채"
+  }],
+  "주식과주주": [{
+    key: "주식_종류",
+    label: "주식과 주주 · 주식·종류주식"
+  }, {
+    key: "주식_주권",
+    label: "주식과 주주 · 주권·주주권·주주평등"
+  }, {
+    key: "주식_양도",
+    label: "주식과 주주 · 주식양도·명의개서"
+  }, {
+    key: "주식_자기주식",
+    label: "주식과 주주 · 자기주식·담보·소각·매수청구"
+  }],
+  "상행위통칙": [{
+    key: "통칙_총칙",
+    label: "상행위 통칙 · 상행위 일반·대리·채권관계"
+  }, {
+    key: "통칙_시효",
+    label: "상행위 통칙 · 상사소멸시효"
+  }, {
+    key: "통칙_유치권",
+    label: "상행위 통칙 · 상사유치권·유질"
+  }, {
+    key: "통칙_매매",
+    label: "상행위 통칙 · 상사매매·상호계산·익명조합"
+  }],
+  "상행위각칙": [{
+    key: "각칙_중개위탁",
+    label: "상행위 각칙 · 대리상·중개·위탁매매·운송주선"
+  }, {
+    key: "각칙_운송",
+    label: "상행위 각칙 · 운송·공중접객·창고·리스·가맹"
+  }],
+  "보험법": [{
+    key: "보험_성립",
+    label: "보험법 · 보험계약 성립·약관·고지의무"
+  }, {
+    key: "보험_효과",
+    label: "보험법 · 보험계약의 효과·해지·위험변경"
+  }, {
+    key: "보험_손해",
+    label: "보험법 · 손해보험·보험가액·보험자대위"
+  }, {
+    key: "보험_책임인보험",
+    label: "보험법 · 책임보험·인보험"
+  }],
+  "구조변경": [{
+    key: "구조_합병",
+    label: "구조변경 · 합병"
+  }, {
+    key: "구조_분할",
+    label: "구조변경 · 회사분할·분할합병"
+  }, {
+    key: "구조_교환",
+    label: "구조변경 · 주식교환·영업양도·소수주식 취득"
+  }]
+};
+const FIN_SUB_LABEL = Object.fromEntries(Object.values(FIN_SUBS).flat().map(t => [t.key, t.label])); // 기말범위 문항 id (김남훈 쪽은 001.① 꼴)
 const SANG_TOPICS_OX = [{
   key: "상인",
   label: "상인"
@@ -1287,31 +1409,34 @@ const finLoader = (mid, f5, fox, fround, v) => () => Promise.all([받기(f5, v),
   const S = FIN_MODS[mid];
   S.rounds = rounds;
   // 5지선다: [id, 문제, 정답, 해설, 회차, 선지, 단원] / OX: [id, 지문, 정오, 해설, 회차, 단원]
-  S.five = five.map(([id, q, a, e, t, ch, u]) => normalizeStar({
+  // 끝 칸 s = 하위 단원(기말대비의 큰 단원만, 없으면 undefined)
+  S.five = five.map(([id, q, a, e, t, ch, u, s]) => normalizeStar({
     id,
     question: q,
     answer: a,
     explanation: e,
     round: t,
     unit: u,
+    sub: s,
     topic: t,
     star: false,
     choices: ch
   }));
-  S.ox = fin.map(([id, q, a, e, t, u]) => normalizeStar({
+  S.ox = fin.map(([id, q, a, e, t, u, s]) => normalizeStar({
     id,
     question: q,
     answer: a,
     explanation: e,
     round: t,
     unit: u,
+    sub: s,
     topic: t,
     star: false
   }));
   for (const k in FIN_CACHE) if (k.startsWith(mid + ':')) delete FIN_CACHE[k];
   return FIN_DATA(mid);
 });
-MODULE_LOADERS["상법기말"] = finLoader("상법기말", '상법5지.json', '상법기말OX.json', '상법회차.json', 5);
+MODULE_LOADERS["상법기말"] = finLoader("상법기말", '상법5지.json', '상법기말OX.json', '상법회차.json', 6);
 MODULE_LOADERS["상법전체"] = finLoader("상법전체", '상법전체5지.json', '상법전체OX.json', '상법전체회차.json', 1);
 let 민사모의26_DATA = [];
 MODULE_BUILDERS["민사모의26"] = rows => 민사모의26_DATA = rows.map(([id, q, a, e, t, ch, u]) => ({
@@ -3076,6 +3201,7 @@ function App() {
     setPlan(null);
     setPlanEdit(null); // 플랜은 방식마다 따로다 — 곧 다시 읽는다
   }
+
   function changeFinAxis(a) {
     FIN_AXIS = a;
     setFinAxis(a);
@@ -4039,7 +4165,7 @@ function App() {
       if (f.fin) {
         items = FIN_RAW(f.mid, f.fin).map(q => ({
           ...q,
-          topic: FIN_AXIS === 'unit' ? q.unit : q.round
+          topic: FIN_AXIS === 'unit' ? q.sub || q.unit : q.round
         }));
         recs = rvCurRecs();
       } else if (f.mid === activeModule) {
@@ -5929,7 +6055,7 @@ function App() {
     onClick: () => openEdit(cur)
   }, "✏ 수정"), /*#__PURE__*/React.createElement("span", {
     className: "qcard-topic"
-  }, TOPIC_ICONS[cur.unit || cur.topic] || "📌", " ", cur.srcTopic || cur.unit && SANG_TOPICS_OX.find(t => t.key === cur.unit)?.label || getMod()?.topics.find(t => t.key === cur.topic)?.label || cur.topic)), (() => {
+  }, TOPIC_ICONS[cur.unit || cur.topic] || "📌", " ", cur.srcTopic || cur.sub && FIN_SUB_LABEL[cur.sub] || cur.unit && SANG_TOPICS_OX.find(t => t.key === cur.unit)?.label || getMod()?.topics.find(t => t.key === cur.topic)?.label || cur.topic)), (() => {
     // 수정 기록 — 누가 고쳤는지 모든 이용자에게 보인다
     const log = editLogOf(userEdits[cur.id]);
     if (!log.length) return null;
