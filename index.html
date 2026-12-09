@@ -270,7 +270,8 @@ function toSafeId(id) { return id.replace(/[.#$\[\]]/g, '_'); }
 /* 오답 모아 보기: 고르는 단추를 작게, 한 항목은 한 줄로(12-09) */
 .rv-row .pill-row{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none}
 .rv-row .pill-row::-webkit-scrollbar{display:none}
-.rv-row .pill{flex:none;padding:4px 10px;font-size:12px;white-space:nowrap}
+.rv-row .pill{flex:none;padding:4px 10px;font-size:12px;white-space:nowrap;font-weight:500}
+.rv-row .pill.act{font-weight:600}   /* 옵션이 많아 굵기를 한 단계 낮춤(고른 것만 조금 굵게) */
 .rv-row{align-items:center;margin-bottom:6px}
 .rv-lb{width:50px;padding-top:0}
 .rv-sel{flex:1;background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;max-width:100%}
