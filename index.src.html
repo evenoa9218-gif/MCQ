@@ -1798,7 +1798,7 @@ html.light .subject-tab.on{color:#fff;}
   /* 버튼을 키운 만큼 상단 줄이 좁은 화면에서 넘친다 — 줄바꿈을 허용한다 */
   .hdr-user{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;}
 }
-.logout-btn{font-size:11px;color:var(--tx2);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;}
+.logout-btn{font-size:11px;color:var(--tx2);background:none;border:none;cursor:pointer;padding:4px 8px;border-radius:8px;min-height:32px;}
 .logout-btn:hover{color:var(--er);}
 
 /* 탭 */
@@ -2123,6 +2123,8 @@ html.light .subject-tab.on{color:#fff;}
 /* 본문 글은 왼쪽 정렬 — 양쪽 맞춤은 줄마다 낱말 사이 너비가 달라져 읽기 어렵다.
    폰 너비에서는 글자 단위로 끊어, 띄어쓰기는 고르게 두면서 오른쪽 빈자리가 한 글자 안쪽이 되게 한다. */
 @media (max-width:560px){.question,.mc-tx,.ch-exp-main,.fact-box,.rv-exp,.arch-q,.arch-exp{word-break:normal;overflow-wrap:break-word;}}
+/* 해설은 양쪽 맞춤이라 폰에서 판례 번호·영문처럼 안 끊기는 덩이가 든 줄은 낱말 사이가 크게 벌어졌다(2026-12-10 점검) — 해설만 그런 덩이도 줄 끝에서 끊는다 */
+@media (max-width:560px){.rv-exp,.ch-exp-body,.arch-exp,.exp-fold{word-break:break-all;}}
 .arch-item.exp .arch-exp{display:block;}
 /* 해설 양쪽 맞춤(2026-12-09 의견함 #25·#27). 폰에서는 글자 단위로 줄을 바꾸므로(아래 max-width:560px) 낱말 사이가 크게 벌어지지 않는다 */
 .rv-exp,.ch-exp-body,.arch-exp,.exp-fold{text-align:justify;}
@@ -4035,7 +4037,7 @@ function App() {
             {/* 퀴즈 진행 */}
             {inQuiz && !done && cur && (
               <>
-                <button className="back-btn" onClick={exitQuiz}>← 설정으로</button>
+                {/* 「← 설정으로」는 탭 줄 「‹ 뒤로」와 같은 일이라 겹쳐 뺐다(2026-12-10 점검). 다 푼 뒤 화면의 단추는 그대로 */}
                 <div className="prog-wrap">
                   <div className="prog-top">
                     <span className="prog-label">{label}</span>
