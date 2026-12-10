@@ -794,6 +794,69 @@ const EXAM_YEAR_각론 = {
 </script>
 <script src="bridge.js?v=2"></script>
 <script>
+/* ── 폰 「뒤로」(브라우저·안드로이드 뒤로 단추·아이폰 쓸어 넘기기)를 앱 안 「뒤로」로 잇기 (2026-12-10) ──
+   전에는 문제·목록 안쪽 화면에서 폰의 뒤로를 누르면 앱이 통째로 닫히고 허브(또는 이전 사이트)로 나갔다.
+   화면 한 층이 열릴 때마다 history 에 한 칸을 넣고, 뒤로를 누르면 그 층의 닫기(앱 안 「뒤로」와 같은 일)를 부른다.
+   앱 안 단추로 닫으면 넣어 둔 칸을 되감아 history 를 맞춘다. 맨 바깥 화면에서 뒤로는 원래대로 앱을 나간다. */
+const BackNav = (() => {
+  const stack = [];
+  let ignore = 0,
+    pend = 0;
+  try {
+    if (history.state && history.state.__bk) history.replaceState(null, '');
+  } catch (e) {}
+  window.addEventListener('popstate', () => {
+    if (ignore > 0) {
+      ignore--;
+      return;
+    }
+    const top = stack.pop();
+    if (top) {
+      top.popped = true;
+      top.fn();
+    }
+  });
+  const flush = () => {
+    const n = pend;
+    pend = 0;
+    if (n > 0) {
+      ignore++;
+      history.go(-n);
+    }
+  };
+  return {
+    push(fn) {
+      const e = {
+        fn,
+        popped: false
+      };
+      stack.push(e);
+      try {
+        history.pushState({
+          __bk: stack.length
+        }, '');
+      } catch (er) {}
+      return () => {
+        const i = stack.indexOf(e);
+        if (i < 0) return;
+        stack.splice(i, 1);
+        if (!e.popped) {
+          if (!pend) setTimeout(flush, 0);
+          pend++;
+        }
+      };
+    }
+  };
+})();
+// active 인 동안 history 한 칸을 차지하고, 폰의 뒤로가 눌리면 onBack 을 부른다. 바깥 층부터 차례로 부를 것.
+function useBack(active, onBack) {
+  const r = React.useRef(onBack);
+  r.current = onBack;
+  React.useEffect(() => {
+    if (!active) return;
+    return BackNav.push(() => r.current());
+  }, [!!active]);
+}
 const {
   useState,
   useEffect,
@@ -3255,6 +3318,15 @@ function App() {
   const [sessErr, setSessErr] = useState(0);
   const [sessMark, setSessMark] = useState(0);
   const [done, setDone] = useState(false);
+  // 폰 뒤로: 모듈 선택 밖 화면 한 층, 문제 푸는 중이면 한 층 더(뒤로 → 설정 → 모듈 선택). 앱 안 「‹ 뒤로」와 같은 길.
+  useBack(screen !== "hub", () => {
+    setScreen("hub");
+    setInQuiz(false);
+    setDone(false);
+  });
+  useBack(screen === "quiz" && inQuiz, () => {
+    exitQuiz();
+  });
   const [label, setLabel] = useState("");
   const [timerLeft, setTimerLeft] = useState(20);
   // 시간 제한: off 끄기 · avg 실전 평균 · max 어려운 문제 상한. 기기에 기억해 둔다.
