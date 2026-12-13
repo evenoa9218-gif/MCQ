@@ -1985,15 +1985,28 @@ html.light .subject-tab.on{color:#fff;}
 .start-btn:disabled{opacity:.4;cursor:not-allowed;}
 /* 오늘의 복습(간격 반복) */
 .srs-card,.srs-hub{border-color:var(--gf);}
-.exam-link{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;margin:0 0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--tx1);text-decoration:none;}
+.exam-link{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;margin:0 0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);text-decoration:none;}
 .exam-link:hover{border-color:var(--gf);}
 .exam-link-t{font-size:14px;font-weight:700;white-space:nowrap;}
 .exam-link-d{flex:1;min-width:0;font-size:11.5px;color:var(--tx3);line-height:1.45;}
 .exam-link-go{font-size:18px;color:var(--tx3);}
+/* 개정 확인 · 판례 변경 */
+.lawrev{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:var(--sf2);font-size:12.5px;line-height:1.6;color:var(--tx2);text-align:left;}
+.lawrev-h{margin-bottom:6px;}
+.lawrev-h b{color:var(--tx);}
+.lawrev-i{margin:4px 0;}
+.lawrev-b{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-size:12.5px;cursor:pointer;text-align:left;}
+.lawrev-t{flex:1;min-width:0;font-weight:600;}
+.lawrev-d{color:var(--tx3);white-space:nowrap;font-size:11.5px;}
+.lawrev-a{color:var(--tx3);}
+.lawrev-x{margin-top:4px;padding:8px 10px;border-radius:8px;background:var(--sf);border:1px dashed var(--bd);white-space:pre-wrap;color:var(--tx);}
+.lawrev-src{font-size:11px;color:var(--tx3);margin-bottom:4px;white-space:normal;}
+.lawrev-n{font-size:11px;color:var(--tx3);margin-top:6px;}
+@media(max-width:520px){.lawrev-b{flex-wrap:wrap;gap:2px 8px;}.lawrev-t{flex-basis:100%;}}
 .srs-note{font-size:11px;color:var(--tx3);margin-top:8px;line-height:1.6;}
 .srs-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;}
 .srs-chip{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx2);font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden;}
-.srs-chip b{color:var(--tx1);font-family:'IBM Plex Mono',monospace;}
+.srs-chip b{color:var(--tx);font-family:'IBM Plex Mono',monospace;}
 .start-hint{font-size:12px;color:var(--tx3);}
 .clear-link{font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
 
@@ -2299,6 +2312,23 @@ function srsPlan(days, weak, today) {
   return { due, next, stage, old: due.filter(id => dueAt[id] === '9999').length };
 }
 
+/* ── 개정·판례 변경 확인 ──
+   data/lawrev.json(tools/lawrev/build.py 가 만든다): 해설이 법 이름을 밝혀 든 조문 가운데 **출제 뒤에 개정된 것**.
+   조문 원문에 붙은 개정 꼬리표로 확인된 것만 실려 있다 — 여기서는 있는 그대로 보여 주기만 한다. */
+let LAWREV = null, LAWREV_P = null;
+function loadLawrev() {
+  if (!LAWREV_P) LAWREV_P = fetch('data/lawrev.json').then(r => r.ok ? r.json() : null)
+    .then(d => { LAWREV = d || { mods: {}, arts: {}, meta: {} }; return LAWREV; }).catch(() => { LAWREV_P = null; return null; });
+  return LAWREV_P;
+}
+const LAWREV_FILES = { "상법전체": ["상법전체5지", "상법전체OX"], "상법기말": ["상법5지", "상법기말OX"] };   // 한 모듈에 두 파일이 실린 것
+function lawrevOf(mid, id) {
+  if (!LAWREV || !LAWREV.mods) return null;
+  for (const f of (LAWREV_FILES[mid] || [mid])) { const o = LAWREV.mods[f]; if (o && o[id]) return o[id]; }
+  return null;
+}
+const lawDate = d => String(d).split('-').map(Number).join('. ') + '.';
+
 function App() {
   // ── 로그인/세션 상태
   // 저장된 id를 곧바로 읽어 시작한다. null로 시작하면 첫 그림이 반드시
@@ -2423,6 +2453,11 @@ function App() {
   const [dayLog, setDayLog] = useState({});   // { 'YYYY-MM-DD': { a: Set(푼 문항), w: Set(틀린 문항) } }
   // 오늘의 복습 한 번에 풀 양(0 = 전부) — 기기에 기억한다
   const [srsCap, setSrsCapRaw] = useState(() => { try { const v = localStorage.getItem('mcq_srs_cap'); return v === '0' ? 0 : v === '50' ? 50 : 20; } catch { return 20; } });
+  // 개정 확인 표 — 한 번 받아 두고, 펼친 조문은 문제가 바뀌면 접는다
+  const [lawrevOn, setLawrevOn] = useState(0);
+  const [lawOpen, setLawOpen] = useState(null);
+  useEffect(() => { loadLawrev().then(d => { if (d) setLawrevOn(1); }); }, []);
+  useEffect(() => { setLawOpen(null); }, [qidx, inQuiz]);
   const [sumFor, setSumFor] = useState(null);   // 진도를 다 읽어 온 과목(허브 요약을 적어도 되는 때)
   const sumSent = useRef({});
   const setSrsCap = n => { setSrsCapRaw(n); try { localStorage.setItem('mcq_srs_cap', String(n)); } catch {} };
@@ -3791,7 +3826,7 @@ function App() {
                         {isActive ? (
                           <>
                             <span className="module-stat gold">{mod.count}문제</span>
-                            {hs.due>0&&<span className="module-stat" style={{color:"var(--tx1)",borderColor:"var(--gf)",fontWeight:700}}>복습 {hs.due}</span>}
+                            {hs.due>0&&<span className="module-stat" style={{color:"var(--tx)",borderColor:"var(--gf)",fontWeight:700}}>복습 {hs.due}</span>}
                             {wc>0&&<span className="module-stat er">오답 {wc}</span>}
                             {mc>0&&<span className="module-stat" style={{color:"var(--purple)",borderColor:"rgba(188,140,255,.2)"}}>헷갈림 {mc}</span>}
                           </>
@@ -4348,6 +4383,40 @@ function App() {
                           })()}
                         </span>
                       </div>
+                      {(() => {
+                        // 개정 확인 · 판례 변경 — 채점한 뒤에만 보인다
+                        const lv = lawrevOn ? lawrevOf(cur.brMod || activeModule, String(cur.id)) : null;
+                        const pc = /〔판례 변경/.test(String(cur.explanation || ''));
+                        const od = !pc && /출제\s?당시/.test(String(cur.explanation || ''));   // 책 해설이 스스로 「출제 당시에는 …」이라고 적은 문항
+                        if (!lv && !pc && !od) return null;
+                        return (
+                          <div className="lawrev">
+                            {pc && <div className="lawrev-h"><b>〔판례 변경〕</b> 출제 뒤 판례가 바뀐 지문이 들어 있습니다. 정답은 출제 당시 기준이고, 지금 판례로 본 결론은 해설의 해당 지문에 적혀 있습니다.</div>}
+                            {od && <div className="lawrev-h"><b>〔출제 당시 기준〕</b> 해설에 출제 당시와 지금의 결론이 다르다는 설명이 있습니다. 정답은 출제 당시 기준이니 해설의 해당 부분을 확인하세요.</div>}
+                            {lv && <>
+                              <div className="lawrev-h"><b>〔개정 확인〕</b> {lv[0]} 출제입니다. 그 뒤 해설이 든 아래 조문이 개정되었습니다.</div>
+                              {lv.slice(1).map(h => {
+                                const [law, art] = h[0].split('|'), A = (LAWREV.arts || {})[h[0]] || {}, open = lawOpen === h[0];
+                                const ver = ((LAWREV.meta || {}).laws || {})[law] || {};
+                                return (
+                                  <div key={h[0]} className="lawrev-i">
+                                    <button className="lawrev-b" onClick={()=>setLawOpen(open ? null : h[0])}>
+                                      <span className="lawrev-t">{law} {A.t || `제${art}조`}</span>
+                                      <span className="lawrev-d">개정 {h.slice(1).map(lawDate).join(', ')}</span>
+                                      <span className="lawrev-a">{open ? '▴' : '▾'}</span>
+                                    </button>
+                                    {open && <div className="lawrev-x">
+                                      <div className="lawrev-src">{ver['공포일자'] ? `${lawDate(ver['공포일자'])} 공포본의 조문입니다(국가법령정보 공개 자료). 그 뒤 개정은 반영되지 않았을 수 있습니다.` : '조문'}</div>
+                                      {A.x || '조문을 불러오지 못했습니다.'}
+                                    </div>}
+                                  </div>
+                                );
+                              })}
+                              <div className="lawrev-n">출제 뒤에 조문이 바뀌었다는 사실만 알립니다. 정답이 달라졌는지는 조문을 보고 판단하세요. 표시가 없다고 해서 개정이 없었다는 뜻은 아닙니다.</div>
+                            </>}
+                          </div>
+                        );
+                      })()}
                       {showExp
                         ? <><div className="rv-exp">{renderExp(cur.choices ? splitExp(cur.explanation).rest : cur.explanation)}
                               {cur.choices && <div className="rv-hint">{mcHint(cur)}</div>}

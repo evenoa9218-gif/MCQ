@@ -111,6 +111,8 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .modal .bx p { margin: 0 0 14px; }
 .modal .bx .row { display: flex; gap: 8px; justify-content: flex-end; }
 .muted { color: var(--sub); font-size: 13px; }
+.lawnote { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--accent); border-radius: 8px; background: var(--soft); font-size: 12.5px; color: var(--sub); }
+.lawnote b { color: var(--ink); }
 .loading { text-align: center; color: var(--sub); padding: 60px 0; }
 @media (max-width: 480px) { body { font-size: 15px; } .q { padding: 12px 11px 8px; } }
 </style>
@@ -188,12 +190,27 @@ async function loadArea(a) {
       const ch = row[5];
       if (!Array.isArray(ch) || ch.length < 2 || row[2] == null) return;       // 선지나 정답이 없는 것은 시험에 못 넣는다
       const r = roundOf(row); if (!r) return;
-      const q = { k: f.mod + '|' + row[0], id: row[0], mod: f.mod, sub: f.name, no: r.no, q: String(row[1] || ''), a: String(row[2]), e: String(row[3] || ''), ch };
+      const q = { k: f.mod + '|' + row[0], id: row[0], file: f.file, mod: f.mod, sub: f.name, no: r.no, q: String(row[1] || ''), a: String(row[2]), e: String(row[3] || ''), ch };
       (rounds[r.key] = rounds[r.key] || []).push(q); byKey[q.k] = q;
     }); });
   // 같은 번호가 둘이면(책이 겹쳐 실린 문항) 앞의 것 하나만
   Object.keys(rounds).forEach(k => { const seen = {}; rounds[k] = rounds[k].sort((x, y) => x.no - y.no).filter(q => seen[q.no] ? false : (seen[q.no] = 1)); });
   return (POOL[a] = { rounds, byKey });
+}
+// 개정 확인 표(data/lawrev.json) — 채점 화면에서만 쓴다. 못 받아도 시험은 그대로 된다
+let LAWREV = null;
+fetch('data/lawrev.json').then(r => r.ok ? r.json() : null).then(d => { LAWREV = d; }).catch(() => {});
+const lawDate = d => String(d).split('-').map(Number).join('. ') + '.';
+function lawNote(q) {
+  const h = LAWREV && LAWREV.mods && LAWREV.mods[q.file] && LAWREV.mods[q.file][String(q.id)];
+  const pc = /〔판례 변경/.test(q.e), od = !pc && /출제\s?당시/.test(q.e);
+  if (!h && !pc && !od) return '';
+  let s = '<div class="lawnote">';
+  if (pc) s += '<div><b>〔판례 변경〕</b> 출제 뒤 판례가 바뀐 지문이 들어 있습니다. 정답은 출제 당시 기준입니다.</div>';
+  if (od) s += '<div><b>〔출제 당시 기준〕</b> 해설에 출제 당시와 지금의 결론이 다르다는 설명이 있습니다.</div>';
+  if (h) s += '<div><b>〔개정 확인〕</b> 출제 뒤 개정된 조문: ' + h.slice(1).map(x => { const p = x[0].split('|'), A = (LAWREV.arts || {})[x[0]] || {};
+    return esc(p[0] + ' ' + (A.t || '제' + p[1] + '조')) + ' (' + x.slice(1).map(lawDate).join(', ') + ')'; }).join(' · ') + '. 조문은 선택형 풀이 화면의 같은 문항에서 볼 수 있습니다.</div>';
+  return s + '</div>';
 }
 const okAns = (q, ch) => q.a === '' || (q.a.length > 1 ? q.a.includes(ch) : q.a === ch);   // '' = 전원 정답, 두 글자 = 복수 정답
 const split5 = q => { const i = q.indexOf('§'); return i < 0 ? [q, ''] : [q.slice(0, i), q.slice(i + 1)]; };
@@ -376,7 +393,7 @@ function result(rn, filter) {
       <div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
       ${x.r.ch.map(c => `<div class="ch ${okAns(x.r, c[0]) ? 'ok' : c[0] === x.my ? 'bad' : ''}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></div>`).join('')}
       <div class="muted">정답 ${esc(x.r.a === '' ? '전원 정답 처리' : x.r.a)}${x.my != null ? ` · 고른 답 ${esc(x.my)}` : ''}</div>
-      <details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${esc(x.r.e)}</div></details></div>`;
+      ${lawNote(x.r)}<details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${esc(x.r.e)}</div></details></div>`;
   });
   html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px"><button class="btn sec" id="again" style="height:46px">같은 회차 다시</button><button class="btn pri" id="hm" style="height:46px">다른 회차</button></div>`;
   $('#app').innerHTML = html;
