@@ -2418,6 +2418,8 @@ function App() {
   const [dayLog, setDayLog] = useState({});   // { 'YYYY-MM-DD': { a: Set(푼 문항), w: Set(틀린 문항) } }
   // 오늘의 복습 한 번에 풀 양(0 = 전부) — 기기에 기억한다
   const [srsCap, setSrsCapRaw] = useState(() => { try { const v = localStorage.getItem('mcq_srs_cap'); return v === '0' ? 0 : v === '50' ? 50 : 20; } catch { return 20; } });
+  const [sumFor, setSumFor] = useState(null);   // 진도를 다 읽어 온 과목(허브 요약을 적어도 되는 때)
+  const sumSent = useRef({});
   const setSrsCap = n => { setSrsCapRaw(n); try { localStorage.setItem('mcq_srs_cap', String(n)); } catch {} };
   const [rv, setRv] = useState({ scope: 'today', date: '', topics: [], kind: 'both', round: 'all', limit: 0,
     form: 'cur', placeOx: 'under', placeMc: 'under', cols: 1, show: false });
@@ -2594,7 +2596,7 @@ function App() {
       cm[r]  = new Set(S[`chmark_${r}`]   || await gr(K_CHMARK(uid,mid,r), []));
     }
 
-    setWrongMap(wm); setMarkedMap(mm); setProgMap(pm);
+    setWrongMap(wm); setMarkedMap(mm); setProgMap(pm); setSumFor(mid);
     setAwWrongMap(awm); setAwMarkMap(amm); setChMarkMap(cm);
     // 날짜 기록(모아 보기·PDF)
     { const dl = S.days || await gr(K_DAYS(uid,mid), {}) || {}; const dm = {};
@@ -3268,6 +3270,37 @@ function App() {
     const nd = Object.keys(P.next).sort()[0] || null;
     return { items, old: P.old, nextDay: nd, nextN: nd ? P.next[nd] : 0 };
   }, [activeModule, screen, inQuiz, dayLog, wrongMap, markedMap, chMarkMap, dataReady]);
+  // ── 허브 대시보드에 보낼 요약 ── 과목을 열 때마다 회독별 푼 수·맞힌 수와 단원별 푼 수·맞힌 수를 적어 둔다.
+  //    단원을 가르려면 문항 데이터가 있어야 하는데 그것은 이 화면에만 있다. 허브는 이 요약만 읽는다.
+  //    기기(mcq_sum_<아이디>)와 서버(stats/<과목>/sum)에 같이 둔다 — 진도·오답 기록은 건드리지 않는다.
+  useEffect(() => {
+    if (!uid || !activeModule || screen !== "quiz" || inQuiz || sumFor !== activeModule) return;
+    const m = MODULE_REGISTRY.find(x => x.id === activeModule);
+    const all = m && m.getData ? (m.getData() || []) : [];
+    if (!all.length) return;
+    const fin = typeof isFinMod === 'function' && isFinMod(activeModule);
+    const tl = {}; (m.topics || []).forEach(t => { if (t && t.key != null) tl[t.key] = t.label || t.key; });
+    const idx = new Map(all.map(q => [String(q.id), q]));
+    const R = {}, T = {};
+    for (const q of all) { const k = q.topic == null ? '' : String(q.topic); (T[k] = T[k] || [tl[k] || k, 0, 0, 0])[1]++; }
+    for (const r of ROUNDS) {
+      const p = progMap[r] || {}; let a = 0, c = 0, w = 0;
+      for (const x of (p.answered || [])) if (idx.has(String(x))) a++;
+      for (const x of (p.correct || [])) { const q = idx.get(String(x)); if (!q) continue; c++; const t = T[q.topic == null ? '' : String(q.topic)]; if (t) t[2]++; }
+      for (const x of (p.wrong || []))   { const q = idx.get(String(x)); if (!q) continue; w++; const t = T[q.topic == null ? '' : String(q.topic)]; if (t) t[3]++; }
+      if (a || c || w) R[r] = [a, c, w];
+    }
+    const sum = { label: (m.label || m.id) + (m.parent ? ' 5지선다' : fin ? (FIN_MODE === 'mc' ? ' 5지선다' : ' OX') : ''),
+      page: (location.pathname.split('/').pop() || '').replace(/^index\.html$/, ''), n: all.length, r: R,
+      t: activeModule === "회차모아" ? [] : Object.values(T).filter(t => t[0] && (t[2] || t[3])) };
+    const body = JSON.stringify(sum);
+    if (sumSent.current[activeModule] === body) return;
+    sumSent.current[activeModule] = body;
+    sum.at = Date.now();
+    const key = fin ? activeModule + '|' + FIN_MODE : activeModule;
+    try { const k = 'mcq_sum_' + uid, o = JSON.parse(localStorage.getItem(k) || '{}') || {}; o[key] = sum; localStorage.setItem(k, JSON.stringify(o)); } catch {}
+    if (!fin) { try { fb.update(`users/${toSafeId(uid)}/stats/${activeModule}`, { sum }); } catch {} }
+  }, [uid, activeModule, screen, inQuiz, sumFor, dataReady, progMap]);
   function launchSrs() {
     if (!srs || !srs.items.length) return;
     const pick = srsCap ? srs.items.slice(0, srsCap) : srs.items;
