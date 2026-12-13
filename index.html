@@ -3050,6 +3050,11 @@ html.light .subject-tab.on{color:#fff;}
 .start-btn:disabled{opacity:.4;cursor:not-allowed;}
 /* 오늘의 복습(간격 반복) */
 .srs-card,.srs-hub{border-color:var(--gf);}
+.exam-link{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;margin:0 0 14px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);color:var(--tx1);text-decoration:none;}
+.exam-link:hover{border-color:var(--gf);}
+.exam-link-t{font-size:14px;font-weight:700;white-space:nowrap;}
+.exam-link-d{flex:1;min-width:0;font-size:11.5px;color:var(--tx3);line-height:1.45;}
+.exam-link-go{font-size:18px;color:var(--tx3);}
 .srs-note{font-size:11px;color:var(--tx3);margin-top:8px;line-height:1.6;}
 .srs-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;}
 .srs-chip{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx2);font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden;}
@@ -5767,7 +5772,16 @@ function App() {
     }, m.label || m.id, m.parent ? " 5지" : "", " ", /*#__PURE__*/React.createElement("b", null, hubStats[m.id].due)))), /*#__PURE__*/React.createElement("div", {
       className: "srs-note"
     }, "틀리거나 헷갈림 표시한 문제를 1일·3일·7일·21일 뒤에 다시 냅니다. 과목을 누르면 설정 화면 맨 위에서 바로 시작할 수 있습니다."));
-  })(), /*#__PURE__*/React.createElement("div", {
+  })(), /*#__PURE__*/React.createElement("a", {
+    className: "exam-link",
+    href: "exam.html?area=" + encodeURIComponent(BR_PAGE === 'criminal.html' ? '형사' : BR_PAGE === 'public-law.html' ? '공법' : '민사')
+  }, /*#__PURE__*/React.createElement("span", {
+    className: "exam-link-t"
+  }, "⏱ 실전 모드"), /*#__PURE__*/React.createElement("span", {
+    className: "exam-link-d"
+  }, "회차별로 시험 시간에 맞춰 풀고 OMR 답안지에 표시 · 제출하면 한꺼번에 채점"), /*#__PURE__*/React.createElement("span", {
+    className: "exam-link-go"
+  }, "›")), /*#__PURE__*/React.createElement("div", {
     className: "card-title"
   }, "학습 범위 선택"), HUB_GROUPS.map(g => /*#__PURE__*/React.createElement("div", {
     className: "hub-group",
