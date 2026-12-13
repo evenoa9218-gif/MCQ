@@ -110,5 +110,21 @@ def main():
         print(area, len(rows), '문항', os.path.getsize(p), 'bytes', [(x[1], x[2]) for x in files])
 
 
+def offline_list():
+    """「자료 미리 받기」(/prefs.js)가 읽는 파일 목록 — data/offline.json. [이름, 바이트, 영역]"""
+    files = []
+    for n in sorted(os.listdir(DATA)):
+        if not n.endswith('.json') or n == 'offline.json':
+            continue
+        area = '공통' if n in ('lawrev.json', 'br_index.json') else \
+            '형사' if re.search('형법|형사', n) else '공법' if re.search('헌법|행정법|공법', n) else '민사'
+        files.append([n, os.path.getsize(os.path.join(DATA, n)), area])
+    with open(os.path.join(DATA, 'offline.json'), 'w', encoding='utf-8') as f:
+        json.dump({'made': datetime.date.today().isoformat(), 'files': files}, f, ensure_ascii=False, separators=(',', ':'))
+    print('offline.json', len(files), '파일', {a: round(sum(x[1] for x in files if x[2] == a) / 1e6, 1) for a in ('민사', '형사', '공법', '공통')}, 'MB')
+
+
 if __name__ == '__main__':
+    offline_list()
+
     sys.exit(main())
