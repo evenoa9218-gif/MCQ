@@ -3048,6 +3048,12 @@ html.light .subject-tab.on{color:#fff;}
 .start-btn{padding:12px 30px;background:var(--gf);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;}
 .start-btn:hover{background:var(--gold);}
 .start-btn:disabled{opacity:.4;cursor:not-allowed;}
+/* 오늘의 복습(간격 반복) */
+.srs-card,.srs-hub{border-color:var(--gf);}
+.srs-note{font-size:11px;color:var(--tx3);margin-top:8px;line-height:1.6;}
+.srs-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px;}
+.srs-chip{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx2);font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap;overflow:hidden;}
+.srs-chip b{color:var(--tx1);font-family:'IBM Plex Mono',monospace;}
 .start-hint{font-size:12px;color:var(--tx3);}
 .clear-link{font-size:12px;color:var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
 
@@ -3380,6 +3386,58 @@ function editLogOf(ed) {
     date: ed.date || ''
   }] : [];
 }
+
+/* ── 오늘의 복습(간격 반복) ── 날짜 기록(days)에서 그때그때 셈한다. 따로 저장하는 것은 없다.
+   틀리거나 헷갈림 표시한 문항을 1일 → 3일 → 7일 → 21일 뒤에 다시 낸다. 복습에서 맞히면 다음 간격으로,
+   또 틀리면 처음(1일)으로 돌아가고, 네 번 이어 맞히면 복습에서 빠진다(졸업). */
+const SRS_GAPS = [1, 3, 7, 21];
+function srsAddDays(d, n) {
+  const t = new Date(d + 'T00:00:00');
+  t.setDate(t.getDate() + n);
+  return dayKey(t);
+}
+// days: { 날짜: {a:[푼 것], w:[틀린 것]} }, weak: 오답·헷갈림 문항 id 묶음 → { due:[id](밀린 순), next:{날짜:수}, stage:{id:단계} }
+function srsPlan(days, weak, today) {
+  const hist = {};
+  for (const d of Object.keys(days || {}).sort()) {
+    const e = days[d] || {},
+      w = new Set([...(e.w || [])].map(String));
+    const seen = new Set();
+    for (const x of e.a || []) {
+      const id = String(x);
+      seen.add(id);
+      (hist[id] = hist[id] || []).push([d, !w.has(id)]);
+    }
+    for (const id of w) if (!seen.has(id)) (hist[id] = hist[id] || []).push([d, false]);
+  }
+  const wk = new Set([...(weak || [])].map(String));
+  const dueAt = {},
+    next = {},
+    stage = {};
+  for (const id of new Set([...Object.keys(hist), ...wk])) {
+    const h = hist[id] || [];
+    let li = -1;
+    for (let i = 0; i < h.length; i++) if (!h[i][1]) li = i;
+    if (li < 0 && !wk.has(id)) continue; // 틀린 적도, 헷갈림 표시도 없다
+    if (!h.length) {
+      dueAt[id] = '9999';
+      stage[id] = 0;
+      continue;
+    } // 날짜 기록 전의 오답·헷갈림 — 복습 대상(맨 뒤 순서)
+    const n = h.length - 1 - li; // 마지막으로 틀린 뒤 이어 맞힌 횟수(날 단위)
+    if (n >= SRS_GAPS.length) continue; // 졸업
+    const at = srsAddDays(h[h.length - 1][0], SRS_GAPS[n]);
+    stage[id] = n;
+    if (at <= today) dueAt[id] = at;else next[at] = (next[at] || 0) + 1;
+  }
+  const due = Object.keys(dueAt).sort((a, b) => dueAt[a] < dueAt[b] ? -1 : dueAt[a] > dueAt[b] ? 1 : 0);
+  return {
+    due,
+    next,
+    stage,
+    old: due.filter(id => dueAt[id] === '9999').length
+  };
+}
 function App() {
   // ── 로그인/세션 상태
   // 저장된 id를 곧바로 읽어 시작한다. null로 시작하면 첫 그림이 반드시
@@ -3578,6 +3636,21 @@ function App() {
   const [archFilter, setArchFilter] = useState("wrong");
   // 오답·헷갈림 모아 보기 — 날짜 기록과 고른 범위
   const [dayLog, setDayLog] = useState({}); // { 'YYYY-MM-DD': { a: Set(푼 문항), w: Set(틀린 문항) } }
+  // 오늘의 복습 한 번에 풀 양(0 = 전부) — 기기에 기억한다
+  const [srsCap, setSrsCapRaw] = useState(() => {
+    try {
+      const v = localStorage.getItem('mcq_srs_cap');
+      return v === '0' ? 0 : v === '50' ? 50 : 20;
+    } catch {
+      return 20;
+    }
+  });
+  const setSrsCap = n => {
+    setSrsCapRaw(n);
+    try {
+      localStorage.setItem('mcq_srs_cap', String(n));
+    } catch {}
+  };
   const [rv, setRv] = useState({
     scope: 'today',
     date: '',
@@ -3729,7 +3802,19 @@ function App() {
       if (mod.id === "상법") ansIds = ansIds.filter(id => !isFinId(id));
       const answered = ansIds.length;
       const total = mod.count || 0;
+      // 오늘의 복습 수(간격 반복) — 이 기기 날짜 기록이 있으면 그것(방금 푼 것까지), 없으면 서버 것
+      let due = 0;
+      try {
+        const weak = new Set([...allWrong, ...allMarked]);
+        for (const r of ROUNDS) (S[`chmark_${r}`] || []).forEach(k => {
+          const i = String(k).lastIndexOf('|');
+          if (i > 0) weak.add(String(k).slice(0, i));
+        });
+        const dl = (await gr(K_DAYS(userId, mod.id), null)) || S.days || {};
+        due = srsPlan(dl, weak, dayKey()).due.length;
+      } catch {}
       return [mod.id, {
+        due,
         wc: allWrong.size,
         mc: allMarked.size,
         answered,
@@ -3994,7 +4079,7 @@ function App() {
   };
 
   // ── 퀴즈 시작
-  function launchQuiz(round, mode, topics, resumeData = null, forceNew = false) {
+  function launchQuiz(round, mode, topics, resumeData = null, forceNew = false, lblOver = null) {
     if (order) setOrder(null); // 주문 묶음이 끝난 뒤의 보통 풀이 — 시간 강제·기록 안 함을 푼다
     const mod = MODULE_REGISTRY.find(m => m.id === activeModule);
     if (!mod) return;
@@ -4057,6 +4142,7 @@ function App() {
     // forceNew=false이고 resumeData 없으면 savedSession 자동 사용
     const effectiveResume = forceNew ? null : resumeData || savedSession;
     if (bpre && lbl && !lbl.includes(bpre)) lbl = bpre + lbl;
+    if (lblOver) lbl = lblOver;
     const topicsMatch = mode !== "topic" && mode !== "set100" || effectiveResume && [...(effectiveResume.topics || [])].sort().join(",") === [...topics].sort().join(",");
     if (effectiveResume && effectiveResume.mode === mode && effectiveResume.round === round && effectiveResume.module === activeModule && topicsMatch && (effectiveResume.book || "all") === (bk ? bk.key : "all")) {
       // 저장된 큐 순서 복원 (ID 배열로 저장 → 실제 문제 객체로 매핑)
@@ -4790,6 +4876,7 @@ function App() {
     setSessErr(p => p + 1);
     if (window.Bridge) window.Bridge.miss(cur.brMod || activeModule, cur, null);
     if (order && order.noSave) return;
+    logDay(cur.id, false); // 시간 초과도 그날 틀린 것으로 적는다(오늘의 복습이 이 기록을 본다)
     const r = cfgRound;
     const np = {
       answered: new Set([...(progMap[r]?.answered || []), cur.id]),
@@ -4867,6 +4954,35 @@ function App() {
 
   // ── 헬퍼
   const getMod = () => MODULE_REGISTRY.find(m => m.id === activeModule);
+  // 오늘의 복습 — 이 과목에서 오늘 다시 볼 문항(밀린 순)
+  const srs = React.useMemo(() => {
+    const m = MODULE_REGISTRY.find(x => x.id === activeModule);
+    if (!m || screen !== "quiz" || inQuiz) return null;
+    const weak = new Set();
+    for (const r of ROUNDS) {
+      (wrongMap[r] || []).forEach(x => weak.add(String(x)));
+      (markedMap[r] || []).forEach(x => weak.add(String(x)));
+      (chMarkMap[r] || []).forEach(k => {
+        const i = String(k).lastIndexOf('|');
+        if (i > 0) weak.add(String(k).slice(0, i));
+      });
+    }
+    const P = srsPlan(dayLog, weak, dayKey());
+    const byId = new Map((m.getData() || []).map(q => [String(q.id), q]));
+    const items = P.due.map(id => byId.get(id)).filter(Boolean);
+    const nd = Object.keys(P.next).sort()[0] || null;
+    return {
+      items,
+      old: P.old,
+      nextDay: nd,
+      nextN: nd ? P.next[nd] : 0
+    };
+  }, [activeModule, screen, inQuiz, dayLog, wrongMap, markedMap, chMarkMap, dataReady]);
+  function launchSrs() {
+    if (!srs || !srs.items.length) return;
+    const pick = srsCap ? srs.items.slice(0, srsCap) : srs.items;
+    launchQuiz(cfgRound, "review", pick.map(q => String(q.id)), null, true, `🔁 오늘의 복습 ${pick.length}문제`);
+  }
   const booksAll = id => MODULE_REGISTRY.find(m => m.id === id)?.books || null;
   const booksOf = id => {
     const b = booksAll(id);
@@ -5554,7 +5670,33 @@ function App() {
     style: {
       marginBottom: 14
     }
-  }, /*#__PURE__*/React.createElement("div", {
+  }, (() => {
+    // 오늘의 복습 — 과목마다 오늘 다시 볼 문항 수. 누르면 그 과목 설정으로 간다(맨 위 「오늘의 복습」 카드에서 시작).
+    const list = MODULE_REGISTRY.filter(m => m.status === "active" && (hubStats[m.id] || {}).due > 0);
+    if (!list.length) return null;
+    const sum = list.reduce((s, m) => s + hubStats[m.id].due, 0);
+    return /*#__PURE__*/React.createElement("div", {
+      className: "card srs-hub"
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "card-title"
+    }, "🔁 오늘의 복습 ", /*#__PURE__*/React.createElement("span", {
+      className: "cnt-badge"
+    }, sum, "문제")), /*#__PURE__*/React.createElement("div", {
+      className: "srs-chips"
+    }, list.map(m => /*#__PURE__*/React.createElement("button", {
+      key: m.id,
+      className: "srs-chip",
+      onClick: () => {
+        setActiveModule(m.id);
+        loadModuleData(m.id);
+        setScreen("quiz");
+        setInQuiz(false);
+        setDone(false);
+      }
+    }, m.label || m.id, m.parent ? " 5지" : "", " ", /*#__PURE__*/React.createElement("b", null, hubStats[m.id].due)))), /*#__PURE__*/React.createElement("div", {
+      className: "srs-note"
+    }, "틀리거나 헷갈림 표시한 문제를 1일·3일·7일·21일 뒤에 다시 냅니다. 과목을 누르면 설정 화면 맨 위에서 바로 시작할 수 있습니다."));
+  })(), /*#__PURE__*/React.createElement("div", {
     className: "card-title"
   }, "학습 범위 선택"), HUB_GROUPS.map(g => /*#__PURE__*/React.createElement("div", {
     className: "hub-group",
@@ -5618,7 +5760,14 @@ function App() {
       className: "module-stats"
     }, isActive ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("span", {
       className: "module-stat gold"
-    }, mod.count, "문제"), wc > 0 && /*#__PURE__*/React.createElement("span", {
+    }, mod.count, "문제"), hs.due > 0 && /*#__PURE__*/React.createElement("span", {
+      className: "module-stat",
+      style: {
+        color: "var(--tx1)",
+        borderColor: "var(--gf)",
+        fontWeight: 700
+      }
+    }, "복습 ", hs.due), wc > 0 && /*#__PURE__*/React.createElement("span", {
       className: "module-stat er"
     }, "오답 ", wc), mc > 0 && /*#__PURE__*/React.createElement("span", {
       className: "module-stat",
@@ -5660,7 +5809,39 @@ function App() {
   }, dataErr)), screen === "quiz" && !dataBusy && !dataErr && /*#__PURE__*/React.createElement("div", {
     className: "su",
     key: inQuiz ? "q" : "s"
-  }, !inQuiz && /*#__PURE__*/React.createElement(React.Fragment, null, !booksOf(activeModule) && booksAll(activeModule) && /*#__PURE__*/React.createElement("div", {
+  }, !inQuiz && /*#__PURE__*/React.createElement(React.Fragment, null, srs && (srs.items.length > 0 || srs.nextDay) && /*#__PURE__*/React.createElement("div", {
+    className: "card srs-card"
+  }, /*#__PURE__*/React.createElement("div", {
+    className: "card-title"
+  }, "🔁 오늘의 복습 ", /*#__PURE__*/React.createElement("span", {
+    className: "cnt-badge"
+  }, srs.items.length, "문제")), srs.items.length > 0 ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+    className: "pill-row seg",
+    style: {
+      "--n": 3
+    }
+  }, [[20, "20문제"], [50, "50문제"], [0, "전부"]].map(([n, l]) => /*#__PURE__*/React.createElement("button", {
+    key: n,
+    className: `pill ${srsCap === n ? "act" : ""}`,
+    onClick: () => setSrsCap(n)
+  }, l, n === 0 && /*#__PURE__*/React.createElement("span", {
+    className: "cnt-badge"
+  }, srs.items.length)))), /*#__PURE__*/React.createElement("div", {
+    className: "start-row",
+    style: {
+      marginTop: 10
+    }
+  }, /*#__PURE__*/React.createElement("button", {
+    className: "start-btn",
+    onClick: launchSrs
+  }, "▶ 복습 시작 (", srsCap ? Math.min(srsCap, srs.items.length) : srs.items.length, "문제)"))) : /*#__PURE__*/React.createElement("div", {
+    style: {
+      fontSize: 13,
+      color: "var(--tx2)"
+    }
+  }, "오늘 복습할 문제를 모두 끝냈습니다."), /*#__PURE__*/React.createElement("div", {
+    className: "srs-note"
+  }, "틀리거나 헷갈림 표시한 문제를 1일·3일·7일·21일 뒤에 다시 냅니다. 맞히면 다음 간격으로 넘어가고, 틀리면 처음부터 다시 돕니다. 네 번 이어 맞히면 복습에서 빠집니다.", srs.old > 0 && /*#__PURE__*/React.createElement(React.Fragment, null, " 날짜를 적기 전에 틀린 문제 ", srs.old, "개는 밀린 것 뒤에 나옵니다."), srs.nextDay && /*#__PURE__*/React.createElement(React.Fragment, null, " 다음 복습은 ", srs.nextDay.slice(5).replace("-", "월 "), "일 ", srs.nextN, "문제입니다."))), !booksOf(activeModule) && booksAll(activeModule) && /*#__PURE__*/React.createElement("div", {
     className: "card"
   }, /*#__PURE__*/React.createElement("div", {
     className: "card-title"
