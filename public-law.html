@@ -14,6 +14,7 @@
 <title>선택형 대비 — 헌법 & 행정법 선택형 기출</title>
 <!-- 로그인(아이디·비밀번호) — 다른 스크립트보다 먼저. 옛 Firebase 로 가는 요청도 이것이 계정 서버로 돌린다 -->
 <script src="/auth.js?v=4"></script>
+<script src="/prefs.js?v=1"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
@@ -951,7 +952,7 @@ html.light .subject-tab.on{color:#fff;}
 
 /* 메인 */
 /* 바닥 여백 80px: 오른쪽 아래에 떠 있는 「의견」 단추가 맨 아래 답 단추를 가리지 않도록, 끝까지 내리면 그 위로 올라오게 한다. */
-.main{flex:1;padding:20px 16px 80px;max-width:860px;margin:0 auto;width:100%;}
+.main{flex:1;padding:20px 16px 80px;max-width:860px;margin:0 auto;width:100%;zoom:var(--law-fs,1);}   /* 글자 크기: /prefs.js 화면 설정 */
 .card{background:var(--sf);border:1px solid var(--bd);border-radius:16px;padding:22px;margin-bottom:14px;box-shadow:0 2px 12px rgba(0,0,0,.18);}
 .card-title{font-size:11px;font-weight:700;color:var(--tx3);margin-bottom:16px;text-transform:uppercase;letter-spacing:.8px;}
 
@@ -1230,6 +1231,8 @@ html.light .subject-tab.on{color:#fff;}
 .ox.sel-o{background:var(--ok-bg);border-color:var(--ok);}
 .ox.sel-x{background:var(--er-bg);border-color:var(--er);}
 .next-btn{width:100%;padding:14px;background:var(--gf);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:10px;transition:all .15s;letter-spacing:.2px;}
+/* 폰: 「다음 문제」를 화면 아래에 붙여 둔다 — 긴 해설을 읽는 동안에도 엄지로 바로 넘긴다(한 손 넘기기) */
+@media (max-width:560px){.next-btn{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;box-shadow:0 4px 18px rgba(0,0,0,.3);}}
 .next-btn:hover{background:var(--gold);transform:translateY(-1px);box-shadow:0 6px 20px rgba(58,122,174,.2);}
 .back-btn{padding:6px 14px;border-radius:16px;border:1px solid var(--bd);background:var(--sf2);color:var(--tx3);font-size:12px;cursor:pointer;margin-bottom:14px;}
 .back-btn:hover{color:var(--blue);border-color:var(--blue);}
@@ -1567,6 +1570,12 @@ function App() {
     document.documentElement.classList.toggle('light', theme === 'light');
     try { localStorage.setItem('quiz_theme', theme); } catch {}
   }, [theme]);
+  // 화면 설정 창(/prefs.js)에서 화면을 바꾸면 따라간다
+  React.useEffect(() => {
+    const h = e => setTheme(e.detail === 'dark' ? 'dark' : 'light');
+    window.addEventListener('law-theme', h);
+    return () => window.removeEventListener('law-theme', h);
+  }, []);
 
   // ── 초기화: 로컬스토리지에서 마지막 uid 복원
   useEffect(() => {
@@ -2639,6 +2648,8 @@ function App() {
           <div className="hdr-sub">공법 선택형 기출 최신빈출지문</div>
         </div>
         <div className="hdr-user">
+          <button className="theme-toggle" title="화면 설정 · 글자 크기·화면·자료 미리 받기" style={{fontSize:14,fontWeight:700}}
+            onClick={()=>window.LawPrefs && window.LawPrefs.open()}>가</button>
           <button className="theme-toggle" title="테마 전환"
             onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>
             {theme==='dark' ? '☀️' : '🌙'}
