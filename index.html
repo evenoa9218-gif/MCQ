@@ -6881,7 +6881,7 @@ function App() {
         className: "lawrev-t"
       }, law, " ", A.t || `제${art}조`), /*#__PURE__*/React.createElement("span", {
         className: "lawrev-d"
-      }, "개정 ", h.slice(1).map(lawDate).join(', ')), /*#__PURE__*/React.createElement("span", {
+      }, (LAWREV.meta || {}).dk === '시행' ? '개정 시행' : '개정', " ", h.slice(1).map(lawDate).join(', ')), /*#__PURE__*/React.createElement("span", {
         className: "lawrev-a"
       }, open ? '▴' : '▾')), open && /*#__PURE__*/React.createElement("div", {
         className: "lawrev-x"

@@ -2972,7 +2972,7 @@ function App() {
                                   <div key={h[0]} className="lawrev-i">
                                     <button className="lawrev-b" onClick={()=>setLawOpen(open ? null : h[0])}>
                                       <span className="lawrev-t">{law} {A.t || `제${art}조`}</span>
-                                      <span className="lawrev-d">개정 {h.slice(1).map(lawDate).join(', ')}</span>
+                                      <span className="lawrev-d">{(LAWREV.meta || {}).dk === '시행' ? '개정 시행' : '개정'} {h.slice(1).map(lawDate).join(', ')}</span>
                                       <span className="lawrev-a">{open ? '▴' : '▾'}</span>
                                     </button>
                                     {open && <div className="lawrev-x">
