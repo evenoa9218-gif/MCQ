@@ -71,7 +71,9 @@ def call(tool, args, cache):
             else:
                 try: out = (True, json.loads(text))
                 except ValueError: out = (True, text)
-            json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
+            # '확인 불가'(법제처 API 쪽 오류)는 간직하지 않는다 — 다시 돌리면 다시 묻는다.
+            if not (out[0] and isinstance(out[1], dict) and out[1].get('결과') == '확인 불가'):
+                json.dump(out, open(p, 'w', encoding='utf-8'), ensure_ascii=False)
             return out
         except Exception as e:
             last = e; _ready[0] = False; time.sleep(2 + 3 * attempt)
@@ -141,12 +143,14 @@ def main():
     print('인용이 있는 문항', len(want), '· 법', len(first))
 
     # 2) 법마다 개정 목록 → 개정마다 건드린 조문
-    am, meta, unsure = {}, {}, []      # am[법][조] = [(시행일, 항, 구분)]
+    am, meta, unsure, born = {}, {}, [], {}      # born[법] = 제정 시행일(출제 시점 범위 안에서 제정된 법)      # am[법][조] = [(시행일, 항, 구분)]
     for law in LAWS:
         if law not in first: continue
         try:
             ok, d = call('compare_law_versions', {'law_name': law, 'from_date': first[law]}, cache)
-            if not ok or not isinstance(d, dict) or d.get('결과') in (None, '확인 불가'): raise Unsure(str(d)[:120])
+            # 전체 대조(대비)가 '확인 불가'여도 이 호출에서 쓰는 것은 현행 시행본과 개정 목록뿐이다 — 그 둘이 왔으면 쓴다.
+            if not ok or not isinstance(d, dict) or d.get('결과') is None or not isinstance(d.get('사이에_시행된_개정'), list) \
+               or not (d.get('끝_시점') or {}).get('시행본'): raise Unsure(str(d)[:120])
             if d.get('법령명') and d['법령명'] != law: raise Unsure('다른 법령이 조회됨: ' + str(d.get('법령명')))
             ev = (d.get('끝_시점') or {}).get('시행본') or {}
             meta[law] = {'공포일자': ymd(ev.get('공포일자')), '시행일자': ymd(ev.get('시행일자')), '공포번호': str(ev.get('공포번호') or '')}
@@ -154,7 +158,15 @@ def main():
             tab = am.setdefault(law, {})
             for rv in revs:
                 ok2, d2 = call('compare_law_versions', {'law_name': law, 'date': rv}, cache)
-                if not ok2 or not isinstance(d2, dict) or d2.get('결과') == '확인 불가': raise Unsure('%s %s: %s' % (law, rv, str(d2)[:100]))
+                if not ok2 or not isinstance(d2, dict): raise Unsure('%s %s: %s' % (law, rv, str(d2)[:100]))
+                if not isinstance(d2.get('대비'), dict):
+                    # 법제처가 신구조문대비표를 주지 않거나(결과 '대비 없음') 그 개정 대조가 '확인 불가'인 때 — 답의 안내대로 직전 시행본과 그 시행본을 두 시점으로 대조한다.
+                    prev = ymd((d2.get('직전_시행본') or {}).get('시행일자'))
+                    if not prev and (d2.get('대상') or {}).get('제개정구분') == '제정':
+                        born[law] = ymd(rv); continue          # 제정 — 그 전 시행본이 없으니 바뀐 조도 없다
+                    if not prev: raise Unsure('%s %s: 대비 없음(직전 시행본을 알 수 없음)' % (law, rv))
+                    ok2, d2 = call('compare_law_versions', {'law_name': law, 'from_date': prev, 'to_date': ymd(rv)}, cache)
+                    if not ok2 or not isinstance(d2, dict) or not isinstance(d2.get('대비'), dict): raise Unsure('%s %s: %s' % (law, rv, str(d2)[:100]))
                 for k, para, kind in changed(d2.get('대비')): tab.setdefault(k, []).append((ymd(rv), para, kind))
             print('%-10s 개정 %3d건 · 바뀐 조 %4d · 현행 시행 %s' % (law, len(revs), len(tab), meta[law]['시행일자']))
         except Unsure as e:
@@ -167,11 +179,13 @@ def main():
         if k in confirm: return confirm[k]
         confirm[k] = None
         try:
-            ok, d = call('compare_law_versions', {'law_name': law, 'no': art, 'from_date': end}, cache)
+            # 출제 뒤에 제정된 법은 출제 달 말일에 시행본이 없다('시작일에 시행 전') — 제정 시행본부터 견준다.
+            ok, d = call('compare_law_versions', {'law_name': law, 'no': art, 'from_date': max(end, born.get(law, end))}, cache)
             if not ok or not isinstance(d, dict): raise Unsure(str(d)[:120])
             if d.get('결과') != '비교함':
                 if d.get('결과') == '확인 불가': raise Unsure('확인 불가')
                 return None                                     # 조 없음·같은 버전 등 — 바뀐 것으로 치지 않는다
+            if not isinstance(d.get('대비'), dict): raise Unsure('대비 없음: ' + str(d.get('대비_없음_사유') or d.get('대비'))[:80])
             ch = [c for c in changed(d.get('대비')) if c[0] == art]
             if not ch: return None
             full = ((d.get('조문_전문') or {}).get('끝_시점') or '').strip()
