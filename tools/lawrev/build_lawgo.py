@@ -6,6 +6,8 @@ build.py(legalize-kr 사본 기준)와 무엇이 다른가
     legalize-kr 사본은 [전문개정]·[본조신설] 꼬리표가 없고 헌법재판소법처럼 옛 판에 멈춘 파일이 있었다.
   · 「출제 뒤 바뀌었는가」를 꼬리표가 아니라 **법제처의 두 시점 대조**(compare_law_versions: 출제 달 말일 시행본 ↔ 현행)로 확정한다.
     날짜 표시·띄어쓰기만 다른 것은 법제처가 개정으로 세지 않는다.
+  · 내용은 그대로이고 **번호만 옮겨진 항**(법제처 답의 번호만_바뀐_곳, 예: 상법 제368조 제3항→제2항)도 바뀐 것으로 친다 — 해설이 든 번호가 지금 조문에서는 다른 번호다.
+    호·목 번호만 옮겨진 것은 그 항을 든 인용과 조만 든 인용에 표시한다(항 없는 조의 호는 조만 든 인용에만).
   · 표의 날짜는 공포일이 아니라 **시행일**이다(meta.dk = '시행').
 
 순서
@@ -97,6 +99,10 @@ def changed(diff):
         parts = a.get('바뀐_부분') or []
         if not parts: out.append((k, None, a.get('구분') or '개정'))
         for p in parts: out.append((k, para_of(p.get('위치')), p.get('구분') or a.get('구분') or '개정'))
+        # 번호만 옮겨진 곳('제3항→제2항', '제5항제1호→제6항제1호', '제6호→제7호') — 옛 번호의 항으로 적는다. 항 없이 호만 온 것은 0(조만 든 인용에만 걸린다).
+        for s in a.get('번호만_바뀐_곳') or []:
+            m = re.match(r'\s*제(\d+)항', str(s).split('→')[0])
+            out.append((k, int(m.group(1)) if m else 0, '번호'))
     def walk(o):
         if isinstance(o, str):
             k = art_key(o)
