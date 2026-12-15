@@ -74,7 +74,22 @@ let _statsPromise = null, _statsFor = null;
 function fbStats(sid, force) {
   if (force || _statsFor !== sid || !_statsPromise) {
     _statsFor = sid;
-    _statsPromise = fb.get(`users/${sid}/stats`).then(v => v || {});
+    // 진도·오답·헷갈림은 이 화면의 자리(`criminal/…`·`public/…`)에 적는다. 예전에는 읽을 때만 민사 자리(`users/…`)를
+    // 읽어서, 적은 기록이 서버에서 돌아오지 않았다(기기마다 따로 놀았다). 제자리를 읽고, 민사 자리에 적히는
+    // 날짜 기록(days)·요약(sum)만 거기서 가져온다. 민사 자리의 것은 _root 로 남겨 처음 한 번 합칠 때 쓴다.
+    const own = fetch(`${FB_URL}/${SUBJECT_NS}/users/${sid}/stats.json`)
+      .then(r => r.ok ? r.json().then(v => ({ ok: true, v: v || {} })) : { ok: false, v: {} }).catch(() => ({ ok: false, v: {} }));
+    _statsPromise = Promise.all([own, fb.get(`users/${sid}/stats`)]).then(([a, b]) => {
+      b = b || {}; const out = {};
+      for (const mid of new Set([...Object.keys(a.v), ...Object.keys(b)])) {
+        const A = a.v[mid] || {}, B = b[mid] || {};
+        out[mid] = { ...A, _root: B };
+        if (B.days) out[mid].days = B.days;
+        if (B.sum) out[mid].sum = B.sum;
+      }
+      Object.defineProperty(out, '__ok', { value: a.ok, enumerable: false });
+      return out;
+    });
   }
   return _statsPromise;
 }
@@ -1503,12 +1518,17 @@ function App() {
     const entries = await Promise.all(mods.map(async mod => {
       const S = all[mod.id] || {};
       const allWrong = new Set(), allMarked = new Set();
+      let pend = false; try { pend = localStorage.getItem(`mcq_nsfix_${userId}_${mod.id}`) !== "1"; } catch {}
       for (const r of ROUNDS) {
         (S[`wrong_${r}`]  || await gr(K_WRONG(userId,mod.id,r), [])).forEach(id=>allWrong.add(id));
         (S[`marked_${r}`] || await gr(K_MARKED(userId,mod.id,r), [])).forEach(id=>allMarked.add(id));
+        if (pend) {   // 아직 합치지 않은 과목 — 서버 것과 이 기기 것을 함께 센다
+          (await gr(K_WRONG(userId,mod.id,r), [])).forEach(id=>allWrong.add(id));
+          (await gr(K_MARKED(userId,mod.id,r), [])).forEach(id=>allMarked.add(id));
+        }
       }
       const p = S['prog_1'] || await gr(K_PROG(userId,mod.id,1), {answered:[]});
-      const answered = (p.answered||[]).length;
+      const answered = pend ? new Set([...(p.answered||[]), ...((await gr(K_PROG(userId,mod.id,1), {answered:[]})).answered||[])]).size : (p.answered||[]).length;
       const total = mod.count||0;
       // 오늘의 복습 수(간격 반복) — 이 기기 날짜 기록이 있으면 그것(방금 푼 것까지), 없으면 서버 것
       let due = 0;
@@ -1527,10 +1547,40 @@ function App() {
   async function loadModuleData(mid) {
     if (!uid) return;
     const sid = toSafeId(uid);
-    const S = (await fbStats(sid))[mid] || {};   // 왕복 0번(허브에서 받아둔 캐시)
+    const ALL = await fbStats(sid);              // 왕복 0번(허브에서 받아둔 캐시)
+    const S = ALL[mid] || {};
     const wm = {}, mm = {}, pm = {}, awm = {}, amm = {}, cm = {};
+    // 처음 한 번: 서버 기록과 이 기기 기록을 합친다(더하기만 한다 — 어느 쪽도 지우지 않는다).
+    // 그동안 서버 것을 읽지 못해 기기마다 기록이 달랐다. 합친 뒤에는 민사 화면처럼 서버 것을 먼저 쓴다.
+    const FIXK = `mcq_nsfix_${uid}_${mid}`;
+    let mig = false; try { mig = !!ALL.__ok && localStorage.getItem(FIXK) !== "1"; } catch {}
+    if (mig) {
+      const uni = (...xs) => { const s = new Set(); xs.forEach(x => (x || []).forEach(v => s.add(v))); return s; };
+      const put = (key, path, set, srv) => { const arr = [...set]; if (!arr.length) return; sw(key, arr); if (arr.length !== (srv || []).length) _fbsw(path, arr); };
+      const R0 = S._root || {};
+      for (const r of ROUNDS) {
+        wm[r]  = uni(S[`wrong_${r}`], await gr(K_WRONG(uid,mid,r), []), R0[`wrong_${r}`]);   // 회차별 풀기가 민사 자리에 적어 둔 오답도
+        mm[r]  = uni(S[`marked_${r}`], await gr(K_MARKED(uid,mid,r), []));
+        awm[r] = uni(S[`aw_wrong_${r}`], await gr(K_AW_WRONG(uid,mid,r), []));
+        amm[r] = uni(S[`aw_mark_${r}`], await gr(K_AW_MARK(uid,mid,r), []));
+        cm[r]  = uni(S[`chmark_${r}`], await gr(K_CHMARK(uid,mid,r), []));
+        const sp = S[`prog_${r}`] || {}, lp = await gr(K_PROG(uid,mid,r), {}) || {};
+        const ans = uni(sp.answered, lp.answered), cor = new Set(sp.correct || []), wr = new Set(sp.wrong || []);
+        for (const id of (lp.answered || [])) { cor.delete(id); wr.delete(id); }       // 이 기기에서 푼 문항은 이 기기 채점을 따른다
+        (lp.correct || []).forEach(id => cor.add(id)); (lp.wrong || []).forEach(id => wr.add(id));
+        pm[r] = { answered: ans, correct: cor, wrong: wr };
+        put(K_WRONG(uid,mid,r), fbPath.wrong(sid,mid,r), wm[r], S[`wrong_${r}`]);
+        put(K_MARKED(uid,mid,r), fbPath.marked(sid,mid,r), mm[r], S[`marked_${r}`]);
+        put(K_AW_WRONG(uid,mid,r), fbPath.awWrong(sid,mid,r), awm[r], S[`aw_wrong_${r}`]);
+        put(K_AW_MARK(uid,mid,r), fbPath.awMark(sid,mid,r), amm[r], S[`aw_mark_${r}`]);
+        put(K_CHMARK(uid,mid,r), fbPath.chMark(sid,mid,r), cm[r], S[`chmark_${r}`]);
+        if (ans.size) { const obj = { answered: [...ans], correct: [...cor], wrong: [...wr] }; sw(K_PROG(uid,mid,r), obj);
+          if (ans.size !== (sp.answered || []).length || cor.size !== (sp.correct || []).length) _fbsw(fbPath.prog(sid,mid,r), obj); }
+      }
+      try { localStorage.setItem(FIXK, "1"); } catch {}
+    }
 
-    for (const r of ROUNDS) {
+    for (const r of (mig ? [] : ROUNDS)) {
       // Firebase 우선, 없으면 localStorage 폴백
       wm[r]  = new Set(S[`wrong_${r}`]    || await gr(K_WRONG(uid,mid,r), []));
       mm[r]  = new Set(S[`marked_${r}`]   || await gr(K_MARKED(uid,mid,r), []));
