@@ -1920,7 +1920,9 @@ function App() {
       ? (o.page === BR_PAGE ? MODULE_REGISTRY.filter(m => m.parent && /5지$/.test(m.id) && m.status === "active") : [])
       : MODULE_REGISTRY.filter(m => m.id === o.mod);
     if (!mods.length) return;                    // 이 화면의 주문이 아니다 — 그대로 둔다
-    window.Bridge.clearOrder();
+    // 주문은 조금 뒤에 지운다 — 새 판이 깔리는 방문에서는 서비스 워커가 화면을 한 번 새로 고치는데,
+    // 바로 지우면 그 새로 고침 뒤에 주문이 사라져 묶음이 열리지 않는다(같은 씨앗이라 다시 열어도 같은 문항).
+    setTimeout(() => { try { window.Bridge.clearOrder(); } catch {} }, 8000);
     try {
       await Promise.all(mods.map(m => ensureModuleData(m.id)));
       let items;
