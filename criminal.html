@@ -2554,10 +2554,10 @@ function App() {
                   </div>
                 );
               })()}
-              {/* 실전 모드 — 회차 하나를 시험 시간에 맞춰 통째로(exam.html). 따로 선 화면이라 링크로 간다 */}
+              {/* 회차별 풀기 — 변시·모의를 회차별로: 5지 한 문제씩 · OX로 바꿔 · 실전 모드(exam.html). 따로 선 화면이라 링크로 간다 */}
               <a className="exam-link" href={"exam.html?area=" + encodeURIComponent(BR_PAGE === 'criminal.html' ? '형사' : BR_PAGE === 'public-law.html' ? '공법' : '민사')}>
-                <span className="exam-link-t">⏱ 실전 모드</span>
-                <span className="exam-link-d">회차별로 시험 시간에 맞춰 풀고 OMR 답안지에 표시 · 제출하면 한꺼번에 채점</span>
+                <span className="exam-link-t">📅 회차별 풀기</span>
+                <span className="exam-link-d">변시·모의를 회차별로 — 5지 그대로 한 문제씩 · 선지를 섞어 OX로 · 시험 시간에 맞춘 실전 모드</span>
                 <span className="exam-link-go">›</span>
               </a>
               <div className="card-title">학습 범위 선택</div>
