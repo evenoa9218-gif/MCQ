@@ -701,7 +701,7 @@ async function record(items) {
     const days = ls.get(kD(mod), {}) || {}, was = days[day] || {};
     days[day] = { a: uni(was.a, ids), w: uni(was.w, bad) }; ls.set(kD(mod), days); }
   let S = null;
-  try { const r = await fetch(`${FB_URL}/users/${sid}/stats.json`); S = r.ok ? await r.json() : null; } catch {}
+  try { const r = await fetch(`${FB_URL}/users/${sid}/stats.json`); S = r.ok ? ((await r.json()) || {}) : null; } catch {}   // 기록이 하나도 없는 계정은 null 이 온다 — 그때도 서버에 적는다
   if (!S) return;
   const put = (path, data) => fetch(`${FB_URL}/${path}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {});
   for (const mod of Object.keys(by)) {

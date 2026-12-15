@@ -940,8 +940,15 @@ const SESS_LIST  = [
   {key:"25.08모", label:"25년 8월 모의"},
   {key:"25.10모", label:"25년 10월 모의"},
   {key:"25모?",   label:"25년 모의 · 회차 미표기"},
+  {key:"26.06모", label:"26년 6월 모의"},
+  {key:"26.08모", label:"26년 8월 모의"},
+  {key:"26.10모", label:"26년 10월 모의"},
+  {key:"그밖모",  label:"그 밖의 모의(24년 이전)"},
   {key:"26변시",  label:"제15회 변시(26년)"},
 ];
+// 26.11판에서 26년 모의와 예전 모의 지문이 SS 로 더 들어왔다. 목록에 없는 회차는 「그 밖의 모의」 한 칸에 모은다
+// — 칸이 없으면 「전체」에는 세어지는데 회차 선택으로는 풀 길이 없다.
+const SESS_KEYS = new Set(SESS_LIST.map(x => x.key));
 // SS_EXAM_각론·SS_EXAM은 이 줄보다 아래에서 선언된다. 그래서 호출 시점에 읽는다.
 const ssExamOf = mod => ({채권총론:SS_EXAM, 채권각론:SS_EXAM_각론, 물권법:SS_EXAM_물권,
                           민법총칙:SS_EXAM_민총, 민사소송법:SS_EXAM_민소})[mod] || {};
@@ -953,7 +960,8 @@ function sessionOf(mod, rawId){
     const raw = ssExamOf(mod)["SS" + ss[1]];
     const m = raw && raw.match(/^(\d\d)\.(\d\d)모(?:-(\d+))?$/);
     if (!m) return { key:"25모?", label:"25모 " + id.split(".")[0] };
-    return { key:`${m[1]}.${m[2]}모`, label:`${m[1]}.${m[2]}모` + (m[3] ? "-" + m[3] : "") };
+    const key = `${m[1]}.${m[2]}모`;
+    return { key: SESS_KEYS.has(key) ? key : "그밖모", label: key + (m[3] ? "-" + m[3] : "") };
   }
   const v15 = id.match(/^15V(\d+)\./);
   if (v15) return { key:"26변시", label:"26변시-" + v15[1] };
@@ -1178,9 +1186,9 @@ const MODULE_REGISTRY = [
   {
     id: "회차모아",
     label: "회차별 모아풀기",
-    subtitle: "25년 모의 · 제15회 변시",
+    subtitle: "25·26년 모의 · 제15회 변시",
     icon: "📝",
-    count: 372,
+    count: 821,
     status: "active",
     color: "#c0873a",
     topics: SESS_LIST,
@@ -2248,7 +2256,7 @@ const TOPIC_ICONS = {
   "사무관리":"📂","부당이득":"💸","일반불법행위":"⚡","특수불법행위":"🚗",
   "신의성실의원칙":"⚖","권리능력·행위능력":"👶","부재와실종":"🔍","법인":"🏛","권리능력없는사단":"👥",
   "물건":"📦","법률행위":"📝","의사표시":"💬","대리":"🤝","무효와취소":"🔄","조건과기한":"⏳","소멸시효":"⌛",
-  "25.06모":"🗓","25.08모":"🗓","25.10모":"🗓","25모?":"🗓","26변시":"📝",
+  "25.06모":"🗓","25.08모":"🗓","25.10모":"🗓","25모?":"🗓","26.06모":"🗓","26.08모":"🗓","26.10모":"🗓","그밖모":"🗓","26변시":"📝",
   "채권의목적":"⚖","채무불이행":"⚡","손해배상":"💰","채권자지체":"⏰","채권자대위권":"🔗","채권자취소권":"✂","채권양도":"📤","채무인수":"📥","변제":"✅","대물변제":"🔄","상계":"↔","분할·불가분채권관계":"🔀","연대채무":"👥","보증채무":"🛡"};
 
 // ── 메인 앱 ───────────────────────────────────────────
@@ -2506,6 +2514,10 @@ function App() {
 
   // ── 이어풀기 세션
   const [savedSession, setSavedSession] = useState(null);
+  // 지금 풀고 있는 묶음이 무엇인가 — 설정 화면의 고른 값(cfgMode)과 따로 둔다. 복습·아카이브에서 연 풀이가
+  // 설정의 범위(무작위 100 등)를 따라 움직이거나, 저장해 둔 이어풀기 자리를 덮어쓰지 않게 한다.
+  const runRef = React.useRef({ mode: "all", round: 1, topics: [], own: false, from: "quiz" });
+  const SIDE_MODES = ["review", "wrong", "marked", "aw_wrong", "aw_mark", "aw_all"];
 
   // ── 관리자
   const [adminUsers,  setAdminUsers]  = useState([]);
@@ -2796,7 +2808,10 @@ function App() {
     const mod = MODULE_REGISTRY.find(m => m.id === activeModule);
     if (!mod) return;
     const bk = curBook();
-    const all = bk && !String(mode).startsWith("aw_") && mode !== "review" ? mod.getData().filter(bk.test) : mod.getData();
+    // 「구판 빼고」는 설정 화면의 범위 전부(전체·무작위·100문제씩·주제·중요·오답)에 건다 — 화면의 문제 수와 같은 묶음이 열려야 한다.
+    const noOld = cfgNoOld && !String(mode).startsWith("aw_") && mode !== "review";
+    const src0 = noOld ? mod.getData().filter(q => !q.old) : mod.getData();
+    const all = bk && !String(mode).startsWith("aw_") && mode !== "review" ? src0.filter(bk.test) : src0;
     const bpre = bk ? bk.label + " · " : "";
     let pool, lbl;
 
@@ -2817,6 +2832,16 @@ function App() {
       pool = all.filter(q => wids.has(q.id)||mids.has(q.id));
       if (!pool.length) return;
       lbl = `아카이브 ${r}회독 · 전체 (${pool.length}문제)`;
+    } else if (mode === "wrong") {
+      const wids = wrongMap[round]||new Set();
+      pool = all.filter(q => wids.has(q.id));
+      if (!pool.length) return;
+      lbl = `${round}회독 오답 (${pool.length}문제)`;
+    } else if (mode === "marked") {
+      const mids = markedMap[round]||new Set();
+      pool = all.filter(q => mids.has(q.id));
+      if (!pool.length) return;
+      lbl = `${round}회독 헷갈림 (${pool.length}문제)`;
     } else if (mode === "wrong+marked") {
       const wids = wrongMap[round]||new Set(), mids = markedMap[round]||new Set();
       pool = all.filter(q => wids.has(q.id) || mids.has(q.id));
@@ -2859,7 +2884,7 @@ function App() {
       [...(effectiveResume.topics||[])].sort().join(",") === [...topics].sort().join(",")
     );
     if (effectiveResume && effectiveResume.mode === mode && effectiveResume.round === round
-      && effectiveResume.module === activeModule && topicsMatch && (effectiveResume.book || "all") === (bk ? bk.key : "all")) {
+      && effectiveResume.module === activeModule && topicsMatch && (effectiveResume.book || "all") === (bk ? bk.key : "all") && !!effectiveResume.noold === !!noOld) {
       // 저장된 큐 순서 복원 (ID 배열로 저장 → 실제 문제 객체로 매핑)
       const qMap = Object.fromEntries(all.map(q=>[q.id, q]));
       const restored = (effectiveResume.queueIds||[]).map(id=>qMap[id]).filter(Boolean);
@@ -2884,9 +2909,14 @@ function App() {
       label: lbl,
       module: activeModule,
       book: bk ? bk.key : "all",
+      noold: !!noOld,
     };
-    saveSession(sessData);
-    setSavedSession(sessData);
+    const side = SIDE_MODES.includes(mode);
+    runRef.current = { mode, round, topics: [...(topics||[])], own: !side, from: screen === "archive" ? "archive" : "quiz", ids: side ? finalQueue.map(q=>String(q.id)) : null, lbl: lblOver };
+    if (!side) {
+      saveSession(sessData);
+      setSavedSession(sessData);
+    }
 
     setQueue(finalQueue);
     setQidx(startIdx); setAnswered(null); setUserAns(null); setShowExp(false);
@@ -2901,6 +2931,7 @@ function App() {
     // 남아 있던 이어풀기 세션은 지운다. 두면 handleNext 가 그 세션의 위치를 올려 버린다.
     saveSession(null); setSavedSession(null);
     setPlanRun(true);
+    runRef.current = { mode: "plan", round, topics: [], own: false, from: "quiz" };
     setQueue(q); setQidx(0); setAnswered(null); setUserAns(null); setShowExp(false);
     setSessCor(0); setSessErr(0); setSessMark(0);
     setDone(false); setLabel(lbl); setInQuiz(true); setScreen("quiz");
@@ -2950,6 +2981,7 @@ function App() {
       await loadModuleData(mods[0].id);
       setSavedSession(null);                     // 화면 상태만 — 저장된 이어풀기는 그대로 둔다(다음 문제로 넘길 때 그 위치를 건드리지 않게)
       setCfgMode("all"); setCfgTopics([]);
+      runRef.current = { mode: "order", round: cfgRound, topics: [], own: false, from: "quiz" };
       setOrder({ ...o, t0: Date.now(), noSave: !!o.pick });
       setQueue(items); setQidx(0); setAnswered(null); setUserAns(null); setShowExp(false);
       setSessCor(0); setSessErr(0); setSessMark(0);
@@ -2966,7 +2998,7 @@ function App() {
 
   function exitQuiz() {
     // 종료 시 현재 위치 저장 (qidx 갱신된 상태 유지 → 이어풀기용)
-    setInQuiz(false); setDone(false); setScreen("quiz");
+    setInQuiz(false); setDone(false); setScreen(runRef.current.from === "archive" ? "archive" : "quiz");
   }
 
   // 문제 머리의 출처 표시(회차·번호). PDF 도 같은 글을 쓴다(nodeText).
@@ -3240,14 +3272,13 @@ function App() {
   function handleNext() {
     if (qidx+1 >= queue.length) {
       setDone(true);
-      saveSession(null); // 완료 시 세션 삭제
-      setSavedSession(null);
+      if (runRef.current.own) { saveSession(null); setSavedSession(null); } // 완료 시 세션 삭제(제 세션일 때만)
     } else {
       const nextIdx = qidx+1;
       setQidx(nextIdx);
       setAnswered(null); setUserAns(null); setShowExp(false);
       // 세션 qidx 갱신
-      if (savedSession) {
+      if (savedSession && runRef.current.own) {
         const updated = {...savedSession, qidx: nextIdx};
         setSavedSession(updated);
         saveSession(updated);
@@ -3260,7 +3291,7 @@ function App() {
   useEffect(() => { queueRef.current = queue; }, [queue]);
 
   // 「무작위 100문제」는 꺼 두어도 잰다(원래 그런 모드다) — 그때는 평균 페이스로.
-  const timed  = cfgMode === "rnd100" || timerLevel !== "off" || !!order;   // 주문 묶음은 꺼 두어도 잰다
+  const timed  = runRef.current.mode === "rnd100" || timerLevel !== "off" || !!order;   // 주문 묶음은 꺼 두어도 잰다
   const tLevel = timerLevel === "off" ? "avg" : timerLevel;
   useEffect(() => {
     if (!timed || !inQuiz || done) {
@@ -3302,11 +3333,11 @@ function App() {
     const nawm = new Set(awWrongMap[ar]||[]); nawm.add(cur.id);
     setAwWrongMap(m=>({...m,[ar]:nawm})); saveAwWrong(ar,nawm);
     // 「무작위 100문제」만 1.3초 뒤 저절로 넘어간다. 그 밖에는 멈춰서 정답·해설을 볼 수 있게 둔다.
-    if (cfgMode !== "rnd100") return;
+    if (runRef.current.mode !== "rnd100") return;
     setTimeout(() => {
       const nextIdx = qidxRef.current + 1;
       if (nextIdx >= queueRef.current.length) {
-        setDone(true); saveSession(null); setSavedSession(null);
+        setDone(true); if (runRef.current.own) { saveSession(null); setSavedSession(null); }
       } else {
         setQidx(nextIdx); setAnswered(null); setUserAns(null);
         setShowExp(false);
@@ -3388,7 +3419,7 @@ function App() {
   const setOf    = (arr, n) => arr.slice(n * 100, n * 100 + 100);
   const wCnt     = r => (wrongMap[r]||new Set()).size;
   const mCnt     = r => (markedMap[r]||new Set()).size;
-  const wmCnt    = r => { const s = new Set([...(wrongMap[r]||new Set()), ...(markedMap[r]||new Set())]); return curBook() ? getAll().filter(q => s.has(q.id)).length : s.size; };
+  const wmCnt    = r => { const s = new Set([...(wrongMap[r]||new Set()), ...(markedMap[r]||new Set())]); return (curBook() || cfgNoOld) ? getAll().filter(q => s.has(q.id)).length : s.size; };
   const awCnt    = r => (awWrongMap[r]||new Set()).size;
   const amCnt    = r => (awMarkMap[r]||new Set()).size;
   const awTotal  = r => { const w=awWrongMap[r]||new Set(), m=awMarkMap[r]||new Set(); return new Set([...w,...m]).size; };
@@ -3425,12 +3456,13 @@ function App() {
   // 이어풀기 세션이 현재 설정과 매칭되는지 확인
   const hasResume = savedSession && savedSession.round===cfgRound && savedSession.mode===cfgMode
     && savedSession.module===activeModule
-    && (cfgMode!=="topic" || (savedSession.topics||[]).join(",")===[...cfgTopics].sort().join(","))
+    && (cfgMode!=="topic" || [...(savedSession.topics||[])].sort().join(",")===[...cfgTopics].sort().join(","))
     && (cfgMode!=="set100" || (savedSession.topics||[]).join(",")===String(cfgSet))
     && (savedSession.book||"all")===bookNow
+    && !!savedSession.noold===!!cfgNoOld
     && (savedSession.qidx||0) > 0
     && (savedSession.queueIds||[]).length > (savedSession.qidx||0);
-  const startCnt = cfgMode==="set100" ? Math.min(100, Math.max(0, TOTAL - cfgSet*100)) : cfgMode==="all" ? TOTAL : cfgMode==="rnd100" ? 100 : cfgMode==="topic" ? getAll().filter(q=>cfgTopics.includes(q.topic)).length : cfgMode==="wrong+marked" ? wmCnt(cfgRound) : 0;
+  const startCnt = cfgMode==="set100" ? Math.min(100, Math.max(0, TOTAL - cfgSet*100)) : cfgMode==="all" ? TOTAL : cfgMode==="rnd100" ? 100 : cfgMode==="topic" ? getAll().filter(q=>cfgTopics.some(t => t === "15V" ? String(q.id).startsWith("15V") : q.topic === t)).length : cfgMode==="star" ? getAll().filter(q=>q.star).length : cfgMode==="wrong+marked" ? wmCnt(cfgRound) : 0;
   const cur      = applyEdit(queue[qidx]);
   const curMark  = cur && (markedMap[cfgRound]||new Set()).has(cur.id);
   // 의견함(오른쪽 아래)으로 보낼 때 지금 보던 문항을 같이 실어 보낸다 —
@@ -4290,7 +4322,7 @@ function App() {
                     </div>
                   )}
                   <div className="start-row">
-                    <button className="start-btn" disabled={!canStart}
+                    <button className="start-btn" disabled={!canStart || (!hasResume && cfgMode!=="rnd100" && startCnt===0)}
                       onClick={()=>launchQuiz(cfgRound, cfgMode, cfgMode==="set100" ? [String(cfgSet)] : cfgTopics)}>
                       {canStart ? (hasResume ? `▶ 이어풀기 (${(savedSession.queueIds||[]).length-(savedSession.qidx||0)}문제 남음)` : `▶ 시작 (${cfgMode==="rnd100"?100:startCnt}문제)`) : (activeModule==="회차모아" ? "회차를 선택하세요" : "주제를 선택하세요")}
                     </button>
@@ -4590,7 +4622,7 @@ function App() {
                   <button className="act-btn" onClick={exitQuiz}>← 설정으로</button>
                   {planRun
                     ? (pc && pc.cur > 0 && <button className="act-btn" onClick={()=>launchPlan(planRemain > 0 ? 0 : 20)}>{planRemain > 0 ? `오늘 분량 이어서 (${planRemain}문제)` : "➕ 20문제 더"}</button>)
-                    : <button className="act-btn" onClick={()=>launchQuiz(cfgRound,cfgMode,cfgTopics)}>다시 풀기</button>}
+                    : <button className="act-btn" onClick={()=>{ const R = runRef.current; if (R.mode === "order") return exitQuiz(); if (R.mode === "review") launchQuiz(R.round, "review", R.ids || [], null, true, R.lbl || null); else launchQuiz(R.round, R.mode, R.topics, null, true); }}>다시 풀기</button>}
                   {wmCnt(cfgRound)>0&&<button className="act-btn" style={{borderColor:"rgba(248,81,73,.4)",color:"var(--er)"}} onClick={()=>launchQuiz(cfgRound,"wrong+marked",[])}>오답+헷갈림 {wmCnt(cfgRound)}문제</button>}
                   {order && <a className="act-btn" style={{textDecoration:"none",textAlign:"center"}} href={order.set ? "/#score" : "/Core_Notes/"}>{order.set ? "허브 점수판으로" : "암기장으로"}</a>}
                   <button className="act-btn pri" onClick={()=>{setScreen("hub");exitQuiz();}}>모듈 선택</button>
