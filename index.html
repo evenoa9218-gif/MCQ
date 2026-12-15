@@ -6801,7 +6801,7 @@ function App() {
     className: "start-row"
   }, /*#__PURE__*/React.createElement("button", {
     className: "start-btn",
-    disabled: !canStart,
+    disabled: !canStart || !hasResume && cfgMode !== "rnd100" && startCnt === 0,
     onClick: () => launchQuiz(cfgRound, cfgMode, cfgMode === "set100" ? [String(cfgSet)] : cfgTopics)
   }, canStart ? hasResume ? `▶ 이어풀기 (${(savedSession.queueIds || []).length - (savedSession.qidx || 0)}문제 남음)` : `▶ 시작 (${cfgMode === "rnd100" ? 100 : startCnt}문제)` : activeModule === "회차모아" ? "회차를 선택하세요" : "주제를 선택하세요"), hasResume && /*#__PURE__*/React.createElement("button", {
     className: "start-btn",
