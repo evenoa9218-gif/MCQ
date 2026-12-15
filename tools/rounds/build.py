@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""기출 전 회차 자료 — 원본 문제지(raw/) + 공식 정답(raw/keys_*.json)으로 회차마다 전 문항을 세운다.
+같은 회차·문번이 책 모듈(유니온·기출 원본·26년 모의)에 있으면 그 문항(글·정답·해설)을 그대로 쓰고,
+없으면 원본 문제지 글과 공식 정답으로 세운다(해설은 비워 둠 — tools/rounds/exp/ 의 AI 해설이 있으면 붙임).
+  python3 tools/rounds/build.py     → data/rounds/{민사,형사,공법}.json · data/rounds/index.json · tools/rounds/report.txt
+행: [id, 문제(제문§보기), 정답, 해설, 과목, 선지, 기록 모듈, 원 파일, 회차, 문번, 새 문항이면 1]"""
+import json, re, os, glob, collections
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); HERE = os.path.dirname(os.path.abspath(__file__))
+A = {'민사': dict(full=70, files=[('민법총칙5지','민법총칙5지','민법총칙'),('물권법5지','물권법5지','물권법'),('채권총론5지','채권총론5지','채권총론'),('채권각론5지','채권각론5지','채권각론'),('민사소송법5지','민사소송법5지','민사소송법'),('상법전체5지','상법전체','상법'),('민사모의26','민사모의26',None)],
+                band={'민법총칙':'민법','물권법':'민법','채권총론':'민법','채권각론':'민법','민법':'민법','민사소송법':'민사소송법','상법':'상법'}, mod='기출민사', word='민사법'),
+     '형사': dict(full=40, files=[('형법총론5지','형법총론5지','형법총론'),('형법각론5지','형법각론5지','형법각론'),('형사소송법5지','형사소송법5지','형사소송법'),('형사모의26','형사모의26',None)],
+                band={'형법총론':'형법','형법각론':'형법','형법':'형법','형사소송법':'형사소송법'}, mod='기출형사', word='형사법'),
+     '공법': dict(full=40, files=[('헌법5지','헌법5지','헌법'),('행정법총론5지','행정법총론5지','행정법총론'),('행정법각론5지','행정법각론5지','행정법각론'),('공법모의26','공법모의26',None)],
+                band={'헌법':'헌법','행정법총론':'행정법','행정법각론':'행정법','행정법':'행정법'}, mod='기출공법', word='공법')}
+def round_of(row):
+    i = str(row[0]); m = re.match(r'^원*(변\d+|모\d+-\d)-(\d+)$', i) or re.match(r'^.(모26-\d)-(\d+)$', i)
+    if m: return m[1], int(m[2])
+    tag = str(row[6] if len(row) > 6 else ''); src = str(row[3] or '').split('\n')[0]; n = re.search(r'문\s*(\d+)', src); k = None
+    t = re.match(r'^(\d\d)변시$', tag)
+    if t: k = '변%02d' % (int(t[1]) - 11)
+    t = re.match(r'^(\d\d)\.(06|08|10)모$', tag)
+    if t: k = '모' + t[1] + '-' + {'06': '1', '08': '2', '10': '3'}[t[2]]
+    return (k, int(n[1])) if k and n else None
+def label(k):
+    m = re.match(r'^변(\d+)$', k)
+    if m: return f'{2011 + int(m[1])}년 제{int(m[1])}회 변호사시험'
+    m = re.match(r'^모(\d\d)-(\d)$', k); return f"20{m[1]}년 {['6','8','10'][int(m[2])-1]}월 법전협 모의"
+def clean(s): return re.sub(r'\s*<그림>\s*$', '', str(s).replace('', '·')).strip()
+report = []; index = {}
+os.makedirs(os.path.join(ROOT, 'data', 'rounds'), exist_ok=True)
+for area, C in A.items():
+    have = {}
+    for f, mod, sub in C['files']:
+        for row in json.load(open(os.path.join(ROOT, 'data', f + '.json'))):
+            if not isinstance(row[5], list) or len(row[5]) < 2 or row[2] is None: continue
+            r = round_of(row)
+            if not r or r in have: continue
+            s = sub or (str(row[6]) if len(row) > 6 and str(row[6]) in C['band'] else None) or (str(row[4]) if str(row[4]) in C['band'] else None)
+            have[r] = (row, mod, f, s)
+    keys = json.load(open(os.path.join(HERE, 'raw', f'keys_{area}.json')))
+    exp = {}
+    for p in sorted(glob.glob(os.path.join(HERE, 'exp', area, '*.json'))): exp.update(json.load(open(p)))
+    rounds = sorted({os.path.basename(p)[:-5] for p in glob.glob(os.path.join(HERE, 'raw', area, '*.json'))} | {k for k, _ in have})
+    out = []; index[area] = {}
+    for rk in rounds:
+        p = os.path.join(HERE, 'raw', area, rk + '.json'); raw = {q['no']: q for q in json.load(open(p))} if os.path.exists(p) else {}
+        nos = sorted(set(raw) | {n for k, n in have if k == rk}); nos = [n for n in nos if 1 <= n <= C['full']]
+        known = {n: C['band'].get(have[(rk, n)][3]) for n in nos if (rk, n) in have and have[(rk, n)][3]}
+        def band(n):
+            if known: return known[min(known, key=lambda x: (abs(x - n), x))]
+            return {'민사': '민법' if n <= 35 else ('민사소송법' if n <= 52 else '상법'), '형사': '형법' if n <= 20 else '형사소송법', '공법': '헌법' if n <= 20 else '행정법'}[area]
+        st = collections.Counter(); miss = []
+        for n in nos:
+            if (rk, n) in have:
+                row, mod, f, s = have[(rk, n)]
+                out.append([row[0], row[1], row[2], row[3], s or band(n), row[5], mod, f, rk, n]); st['책'] += 1; continue
+            q = raw[n]; a = (keys.get(rk) or {}).get(str(n))
+            if a is None: miss.append(n); continue
+            ch = [[c[0], clean(c[1])] for c in q['choices']]
+            if len(ch) < 2: miss.append(n); continue
+            box = '\n'.join((f'{b[0]}. {clean(b[1])}' if b[0] else clean(b[1])) for b in q.get('box') or [])
+            i = f'{rk}-{n:02d}'
+            e = f"▸ 출처: {label(rk)} {C['word']} 선택형 문{n}" + ('\n' + exp[i] if i in exp else '\n▸ 해설 준비 중 — 원본 문제지와 공식 정답으로 세운 문항입니다. 정답은 공식 정답 그대로이고, 해설은 차례로 붙이고 있습니다.')
+            out.append([i, clean(q['stem']) + ('§' + box if box else ''), a, e, band(n), ch, C['mod'], '', rk, n, 1]); st['새' if i not in exp else '새+해설'] += 1
+        tot = sum(st.values()); index[area][rk] = [tot, st['새'] + st['새+해설'], st['새']]
+        report.append(f"{area} {rk}: {tot}/{C['full']}문 (책 {st['책']} · 새로 {st['새']+st['새+해설']}, 그 가운데 해설 없음 {st['새']})" + (f" · 정답표 없음/못 넣음 {miss[:8]}{'…' if len(miss)>8 else ''} {len(miss)}문" if miss else ''))
+    json.dump(out, open(os.path.join(ROOT, 'data', 'rounds', area + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    report.append(f'== {area}: {len(out)}문항, 새 문항 {sum(1 for r in out if len(r) > 10)}')
+json.dump(index, open(os.path.join(ROOT, 'data', 'rounds', 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+open(os.path.join(HERE, 'report.txt'), 'w').write('\n'.join(report) + '\n'); print('\n'.join(r for r in report if r.startswith('==') or '정답표' in r))

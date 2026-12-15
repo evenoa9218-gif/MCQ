@@ -168,6 +168,7 @@ const AREAS = {
     { file: '헌법5지', mod: '헌법5지', name: '헌법' }, { file: '행정법총론5지', mod: '행정법총론5지', name: '행정법총론' },
     { file: '행정법각론5지', mod: '행정법각론5지', name: '행정법각론' } ] }
 };
+const SUBS = ['민법총칙','물권법','채권총론','채권각론','민법','민사소송법','상법','형법총론','형법각론','형법','형사소송법','헌법','행정법총론','행정법각론','행정법'];
 const NUM = ['①','②','③','④','⑤'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -204,16 +205,15 @@ function roundLabel(key) {
 const minsFor = (a, n) => Math.max(5, Math.ceil(n * AREAS[a].min / AREAS[a].full));
 async function loadArea(a) {
   if (POOL[a]) return POOL[a];
-  const A = AREAS[a], rounds = {}, byKey = {};
-  const sets = await Promise.all(A.files.map(f => fetch('data/' + encodeURIComponent(f.file) + '.json').then(r => { if (!r.ok) throw new Error(f.name + ' HTTP ' + r.status); return r.json(); })));
-  sets.forEach((rows, i) => { const f = A.files[i];
-    rows.forEach(row => {
-      const ch = row[5];
-      if (!Array.isArray(ch) || ch.length < 2 || row[2] == null) return;       // 선지나 정답이 없는 것은 시험에 못 넣는다
-      const r = roundOf(row); if (!r) return;
-      const q = { k: f.mod + '|' + row[0], id: row[0], file: f.file, mod: f.mod, sub: f.name, no: r.no, q: String(row[1] || ''), a: String(row[2]), e: String(row[3] || ''), ch };
-      (rounds[r.key] = rounds[r.key] || []).push(q); byKey[q.k] = q;
-    }); });
+  const rounds = {}, byKey = {};
+  // 기출 전 회차 자료(data/rounds/, tools/rounds/build.py) — 원본 문제지 + 공식 정답으로 회차마다 전 문항. 책에 실린 문항은 그 책의 해설·기록 모듈을 그대로 쓴다
+  const rows = await fetch('data/rounds/' + encodeURIComponent(a) + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  rows.forEach(row => {
+    const ch = row[5];
+    if (!Array.isArray(ch) || ch.length < 2 || row[2] == null) return;
+    const q = { k: row[6] + '|' + row[0], id: row[0], file: row[7] || '', mod: row[6], sub: row[4], no: row[9], q: String(row[1] || ''), a: String(row[2]), e: String(row[3] || ''), ch, fresh: !!row[10] };
+    (rounds[row[8]] = rounds[row[8]] || []).push(q); byKey[q.k] = q;
+  });
   // 같은 번호가 둘이면(책이 겹쳐 실린 문항) 앞의 것 하나만
   Object.keys(rounds).forEach(k => { const seen = {}; rounds[k] = rounds[k].sort((x, y) => x.no - y.no).filter(q => seen[q.no] ? false : (seen[q.no] = 1)); });
   return (POOL[a] = { rounds, byKey });
@@ -537,7 +537,7 @@ function drFlush() {
   if (items.length) { drSave(); record(items).catch(() => {}); }
 }
 function pickScope(k, qs) {      // 범위 고르기 — 회차 전체 또는 과목 하나
-  const subs = AREAS[area].files.map(f => f.name).filter(s => qs.some(q => q.sub === s));
+  const subs = SUBS.filter(s => qs.some(q => q.sub === s));
   const cnt = list => mode === 'ox' ? oxKeys(list).length + '지문' : list.length + '문';
   const rows = [['', '전체', qs]].concat(subs.length > 1 ? subs.map(s => [s, s, qs.filter(q => q.sub === s)]) : []).filter(x => (mode === 'ox' ? oxKeys(x[2]).length : x[2].length) > 0);
   if (!rows.length) return toast('이 회차에는 O/X로 바꿀 수 있는 지문이 없습니다.');
@@ -645,7 +645,7 @@ function drResult(filter) {
   const ox = dr.mode === 'ox', unit = ox ? '지문' : '문항';
   const all = dr.ids.map((k, i) => { const g = drGet(k), my = dr.ans[k]; return g ? { k, n: i + 1, g, my, did: my !== undefined, ok: my !== undefined && drOk(g, my) } : null; }).filter(Boolean);
   const did = all.filter(x => x.did), okN = did.filter(x => x.ok).length, bad = did.filter(x => !x.ok), none = all.length - did.length;
-  const bySub = {}; AREAS[dr.area].files.forEach(f => { if (did.some(x => x.g.r.sub === f.name)) bySub[f.name] = [0, 0]; });
+  const bySub = {}; SUBS.forEach(n => { if (did.some(x => x.g.r.sub === n)) bySub[n] = [0, 0]; });
   did.forEach(x => { const a = bySub[x.g.r.sub] = bySub[x.g.r.sub] || [0, 0]; a[1]++; if (x.ok) a[0]++; });
   let html = `<div class="card score"><div class="big">${okN}<small> / ${did.length}</small></div>
     <div class="muted">${esc(MODES[dr.mode].label)} · ${AREAS[dr.area].label} · ${esc(dr.name)}${dr.sub ? ' · ' + esc(dr.sub) : ''}</div>
