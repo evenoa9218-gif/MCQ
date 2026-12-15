@@ -393,6 +393,9 @@ async function home() {
   let html = head;
   if (exam_ && saved && !saved.done && AREAS[saved.area]) html += `<button class="setbtn resume" data-act="resume"><span class="tx"><b>이어 풀기 — ${esc(AREAS[saved.area].label)} ${esc(saved.name)}</b><small>${Object.keys(saved.ans).length}/${saved.ids.length} 표시 · 남은 시간 ${fmt(Math.max(0, saved.end - Date.now()))}</small></span></button>`;
   if (!exam_ && saved && !saved.done && AREAS[saved.area] && saved.ids && saved.ids.length) html += `<button class="setbtn resume" data-act="resume"><span class="tx"><b>이어 풀기 — ${esc(AREAS[saved.area].label)} ${esc(saved.name)}${saved.sub ? ' · ' + esc(saved.sub) : ''}</b><small>${Object.keys(saved.ans || {}).length}/${saved.ids.length} 풂</small></span></button>`;
+  const wq = exam_ ? [] : wrongNew(area);
+  if (wq.length) html += `<button class="setbtn" data-act="wrong"><span class="tx"><b>틀린 기출 다시 풀기</b><small>책에 없는 새 기출 문항 가운데 틀린 ${wq.length}문${ox ? ` · ${oxKeys(wq).length}지문` : ' · 맞히면 여기서 빠짐'}</small></span></button>`;
+  if (!exam_) wrongSync(area).then(ch => { if (ch && AREAS[area] === A && mode === M && $('#app [data-key]')) home(); });
   html += `<div class="grp">변호사시험</div>` + (bar.map(btn).join('') || `<p class="muted">실린 회차가 없습니다.</p>`);
   html += `<div class="grp">법전협 모의시험</div>` + (mock.map(btn).join('') || `<p class="muted">실린 회차가 없습니다.</p>`);
   html += `<div class="card"><b>안내</b><ul class="rules">` + (exam_ ? `
@@ -400,6 +403,7 @@ async function home() {
   <li>답은 문제에서 고르거나 아래 「답안지」(OMR)에서 칠합니다. 같은 답을 한 번 더 누르면 지워집니다.</li>
   <li>시간이 끝나면 저절로 제출됩니다. 중간에 나가도 시간은 흐르며, 남아 있으면 「이어 풀기」로 돌아올 수 있습니다.</li>
   <li>틀린 문제는 그 과목의 오답과 「오늘의 복습」에 들어갑니다. 안 고른 문제는 기록하지 않습니다.</li>
+  <li>책에 없는 새 기출 문항(「해설 준비 중」·〔AI 해설〕 문항)은 과목 화면에 따로 실려 있지 않아서, 틀리면 이 화면 (5지·OX 풀이) 맨 위 「틀린 기출 다시 풀기」에 모입니다. 5지 풀이로 다시 풀어 맞히면 거기서 빠집니다.</li>
   <li>판례 변경 등으로 지금은 답이 달라진 문항도 출제 당시 정답으로 채점하고, 해설의 〔판례 변경〕 표시를 그대로 보여 줍니다.</li>` : ox ? `
   <li>회차를 누르면 범위(전체 또는 과목 하나)를 고릅니다. 그 범위의 지문을 문항 구분 없이 섞어서 하나씩 냅니다. 같은 문항의 지문이 이어 나오지 않습니다.</li>
   <li>풀기 전에는 발문의 「옳은 것은·옳지 않은 것은」과 문항 번호를 가립니다. 사례·주제만 보여 주고, 답을 고르면 그 지문의 해설과 원 문항 전체를 볼 수 있습니다.</li>
@@ -409,10 +413,12 @@ async function home() {
   <li>「위 ③의 경우」처럼 다른 선지에 기대는 지문은 그 선지를 함께 보여 줍니다.</li>
   <li>전원 정답 처리 문항, 개수를 묻는 문항, 정답과 해설의 정오 표시가 까닭 없이 다른 지문처럼 끝내 정할 수 없는 것만 뺐습니다.</li>
   <li>틀린 지문은 그 지문이 딸린 5지 문항으로 과목의 오답과 「오늘의 복습」에 들어갑니다(상법은 OX 지문 그대로). 중간에 나가도 「이어 풀기」로 돌아옵니다.</li>
+  <li>책에 없는 새 기출 문항(「해설 준비 중」·〔AI 해설〕 문항)은 과목 화면에 따로 실려 있지 않아서, 틀리면 이 화면 맨 위 「틀린 기출 다시 풀기」에 모입니다. 5지 풀이로 다시 풀어 맞히면 거기서 빠집니다.</li>
   <li>PC에서는 O·X 글쇠(또는 1·2)로 답하고 Enter·→ 로 넘어갑니다.</li>` : `
   <li>회차를 누르면 범위(전체 또는 과목 하나)를 고릅니다. 시험지 순서대로 한 문제씩 나오고, 답을 고르면 바로 정답과 해설이 나옵니다.</li>
   <li>시간 제한이 없습니다. 중간에 나가도 「이어 풀기」로 돌아옵니다.</li>
   <li>틀린 문제는 그 과목의 오답과 「오늘의 복습」에 들어갑니다. 건너뛴 문제는 기록하지 않습니다.</li>
+  <li>책에 없는 새 기출 문항(「해설 준비 중」·〔AI 해설〕 문항)은 과목 화면에 따로 실려 있지 않아서, 틀리면 이 화면 맨 위 「틀린 기출 다시 풀기」에 모입니다. 5지 풀이로 다시 풀어 맞히면 거기서 빠집니다.</li>
   <li>판례 변경 등으로 지금은 답이 달라진 문항도 출제 당시 정답으로 채점하고, 해설의 〔판례 변경〕 표시를 그대로 보여 줍니다.</li>
   <li>PC에서는 숫자 글쇠 1~5로 답하고 Enter·→ 로 넘어갑니다.</li>`) + `</ul></div>`;
   $('#app').innerHTML = html;
@@ -420,6 +426,7 @@ async function home() {
     if (sw(e)) return;
     const b = e.target.closest('.setbtn'); if (!b) return;
     if (b.dataset.act === 'resume') { exam_ ? resume(saved) : drResume(saved); return; }
+    if (b.dataset.act === 'wrong') { if (ox && !oxKeys(wq).length) return toast('O/X로 바꿀 수 있는 지문이 없습니다.'); return startDrill(WKEY, '', wq); }
     const k = b.dataset.key, qs = P.rounds[k];
     if (!exam_) return pickScope(k, qs);
     const go = () => { const now = Date.now();
@@ -498,6 +505,33 @@ function timer() {
    기록 — 푼 것은 날짜 기록, 틀린 것은 오답(1회독)에. OX 는 그 지문이 딸린 5지 문항 id 로 적는다
           (상법은 과목 안에 같은 OX 지문이 있어 그 id 「변01-36.ㄱ」로). */
 const LS_DR = m => 'mcq_round_run_' + m, LS_DHIST = 'mcq_round_hist';
+/* 책에 없는 새 기출 문항(기록 모듈 기출민사·기출형사·기출공법)은 본 앱 과목 화면에 모듈이 없어 거기 오답·복습에 안 뜬다.
+   그래서 틀린 것을 이 화면에서 다시 풀게 한다 — 5지로 다시 풀어 맞히면 목록에서 빠진다. */
+const NEWMOD = { '민사': '기출민사', '형사': '기출형사', '공법': '기출공법' }, WKEY = '@wrong';
+const kWrong = mod => `qhub_hub_${uidOf()}_${mod}_wrong_1`;
+const wrongGone = {}, wrongSynced = {};
+function wrongNew(a) {           // 영역의 새 문항 가운데 틀려 둔 것 — 최근 회차부터, 문번 순
+  const P = POOL[a], mod = NEWMOD[a]; if (!P || !uidOf()) return [];
+  const seen = new Set(), out = [];
+  (ls.get(kWrong(mod), []) || []).forEach(id => { const q = P.byKey[mod + '|' + id]; if (q && !seen.has(q.k)) { seen.add(q.k); out.push(q); } });
+  const rk = {}; Object.keys(P.rounds).forEach(k => P.rounds[k].forEach(q => { rk[q.k] = k; }));
+  return out.sort((x, y) => rk[x.k] === rk[y.k] ? x.no - y.no : (rk[x.k] < rk[y.k] ? 1 : -1));
+}
+async function wrongSync(a) {    // 다른 기기에서 틀린 것을 한 번 받아 합친다. 달라졌으면 true
+  const uid = uidOf(), mod = NEWMOD[a]; if (!uid || wrongSynced[uid + a]) return false; wrongSynced[uid + a] = 1;
+  try { const r = await fetch(`${FB_URL}/users/${safeId(uid)}/stats/${mod}/wrong_1.json`); if (!r.ok) return false;
+    const srv = ((await r.json()) || []).map(String), loc = (ls.get(kWrong(mod), []) || []).map(String), s = new Set(loc);
+    srv.forEach(id => { if (!wrongGone[mod + '|' + id]) s.add(id); });
+    if (s.size === loc.length) return false; ls.set(kWrong(mod), [...s]); return true; } catch { return false; }
+}
+async function wrongDrop(mod, ids) {   // 다시 풀어 맞힌 것을 오답에서 뺀다(기기 먼저, 이어 서버)
+  const uid = uidOf(); if (!uid || !ids.length) return; const del = new Set(ids.map(String));
+  ids.forEach(id => { wrongGone[mod + '|' + id] = 1; });
+  ls.set(kWrong(mod), (ls.get(kWrong(mod), []) || []).filter(id => !del.has(String(id))));
+  try { const u = `${FB_URL}/users/${safeId(uid)}/stats/${mod}/wrong_1.json`, r = await fetch(u); if (!r.ok) return;
+    const srv = (await r.json()) || []; if (!srv.some(id => del.has(String(id)))) return;
+    await fetch(u, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(srv.filter(id => !del.has(String(id)))) }); } catch {}
+}
 const MODES = {
   mc:   { label: '5지 풀이', lead: '변시·모의를 회차별로, 5지선다 그대로 한 문제씩 풉니다. 답을 고르면 바로 정답과 해설이 나옵니다.' },
   ox:   { label: 'OX 풀이',  lead: '5지선다의 선지·보기를 하나씩 떼어 O/X로 풉니다. 한 회차의 지문을 문항 구분 없이 섞어 내고 「옳은 것은·옳지 않은 것은」 같은 발문도 가리므로, 「다섯 중 하나만 답」이라는 짐작으로는 맞힐 수 없습니다.' },
@@ -534,7 +568,10 @@ function drFlush() {
   dr.ids.forEach(k => { const my = dr.ans[k]; if (my === undefined || dr.sent[k]) return; const g = drGet(k); if (!g) return;
     const id = g.it && g.r.mod === '상법전체' ? g.r.id + '.' + g.it.lb : g.r.id;
     items.push({ r: { mod: g.r.mod, id }, ok: drOk(g, my) }); dr.sent[k] = 1; });
-  if (items.length) { drSave(); record(items).catch(() => {}); }
+  if (items.length) { drSave();
+    const p = record(items).catch(() => {});
+    if (dr.key === WKEY && dr.mode === 'mc') { const by = {}; items.forEach(x => { if (x.ok) (by[x.r.mod] = by[x.r.mod] || []).push(x.r.id); });
+      p.then(() => Object.keys(by).forEach(m => wrongDrop(m, by[m]))); } }
 }
 function pickScope(k, qs) {      // 범위 고르기 — 회차 전체 또는 과목 하나
   const subs = SUBS.filter(s => qs.some(q => q.sub === s));
@@ -550,7 +587,7 @@ function pickScope(k, qs) {      // 범위 고르기 — 회차 전체 또는 �
 }
 function startDrill(k, sub, qs) {
   const go = () => {
-    dr = { mode, area, key: k, name: roundLabel(k), sub, ids: mode === 'ox' ? shuffleKeys(oxKeys(qs)) : qs.map(q => q.k), ans: {}, sent: {}, pos: 0, start: Date.now(), done: false };
+    dr = { mode, area, key: k, name: k === WKEY ? '틀린 기출' : roundLabel(k), sub, ids: mode === 'ox' ? shuffleKeys(oxKeys(qs)) : qs.map(q => q.k), ans: {}, sent: {}, pos: 0, start: Date.now(), done: false };
     drSave(); pushLayer(); drill(); };
   const old = ls.get(LS_DR(mode), null);
   if (old && !old.done && Object.keys(old.ans || {}).length) confirmBox('풀던 회차가 있습니다. 그것은 버리고 새로 시작할까요? (이미 푼 것의 기록은 남습니다)', '새로 시작', go); else go();
@@ -631,7 +668,7 @@ function drFinish() {
   document.onkeydown = null;
   drFlush();
   if (!dr.done) { dr.done = true; dr.fin = Date.now(); const s = drStats(), d = new Date();
-    if (s.o + s.x) { const hist = ls.get(LS_DHIST, []);
+    if (s.o + s.x && dr.key !== WKEY) { const hist = ls.get(LS_DHIST, []);
       hist.push({ mode: dr.mode, area: dr.area, key: dr.key, sub: dr.sub, n: s.o + s.x, ok: s.o, date: `${d.getMonth() + 1}/${d.getDate()}`, at: Date.now() });
       ls.set(LS_DHIST, hist.slice(-120)); }
     drSave(); }
