@@ -741,9 +741,16 @@ async function record(items) {
   try { const r = await fetch(`${FB_URL}/users/${sid}/stats.json`); S = r.ok ? ((await r.json()) || {}) : null; } catch {}   // 기록이 하나도 없는 계정은 null 이 온다 — 그때도 서버에 적는다
   if (!S) return;
   const put = (path, data) => fetch(`${FB_URL}/${path}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {});
+  // 오답은 과목 화면이 읽는 자리에 적는다 — 형사·공법 화면은 `criminal/…`·`public/…` 에서 읽는다(날짜 기록은 셋 다 `users/…`).
+  const nsOf = mod => /^(형법|형사)|기출형사/.test(mod) ? 'criminal/' : /^(헌법|행정법|공법)|기출공법/.test(mod) ? 'public/' : '';
   for (const mod of Object.keys(by)) {
-    const M = S[mod] || {}, { ids, bad } = lists(mod);
-    if (bad.length) { const w = uni(uni(M.wrong_1, ls.get(kW(mod), [])), bad); ls.set(kW(mod), w); put(`users/${sid}/stats/${mod}/wrong_1`, w); }
+    const M = S[mod] || {}, { ids, bad } = lists(mod), ns = nsOf(mod);
+    if (bad.length) {
+      let srvW = M.wrong_1;
+      if (ns) { try { const r = await fetch(`${FB_URL}/${ns}users/${sid}/stats/${mod}/wrong_1.json`); if (!r.ok) throw 0; srvW = uni(await r.json(), M.wrong_1); } catch { srvW = null; } }
+      if (srvW === null) { ls.set(kW(mod), uni(ls.get(kW(mod), []), bad)); }     // 서버를 못 읽었으면 덮어쓰지 않는다(이 기기에만 남긴다)
+      else { const w = uni(uni(srvW, ls.get(kW(mod), [])), bad); ls.set(kW(mod), w); put(`${ns}users/${sid}/stats/${mod}/wrong_1`, w); }
+    }
     const days = Object.assign({}, M.days || {}, ls.get(kD(mod), {}) || {});
     const was = days[day] || {}, srv = (M.days || {})[day] || {};
     const now = { a: uni(uni(srv.a, was.a), ids), w: uni(uni(srv.w, was.w), bad) };
