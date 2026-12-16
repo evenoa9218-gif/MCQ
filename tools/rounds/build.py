@@ -25,7 +25,8 @@ def label(k):
     m = re.match(r'^변(\d+)$', k)
     if m: return f'{2011 + int(m[1])}년 제{int(m[1])}회 변호사시험'
     m = re.match(r'^모(\d\d)-(\d)$', k); return f"20{m[1]}년 {['6','8','10'][int(m[2])-1]}월 법전협 모의"
-def clean(s): return re.sub(r'\s*<그림>\s*$', '', str(s).replace('', '·')).strip()
+def tail(s): return re.sub(r'\s*(?:공법 1책형 쪽\s*)?이하부터는 여백입니다\.?\s*$', '', s) if isinstance(s, str) else s  # 시험지 끝 표지가 마지막 선지에 붙은 것
+def clean(s): return tail(re.sub(r'\s*<그림>\s*$', '', str(s).replace('', '·')).strip())
 report = []; index = {}
 os.makedirs(os.path.join(ROOT, 'data', 'rounds'), exist_ok=True)
 for area, C in A.items():
@@ -54,7 +55,7 @@ for area, C in A.items():
         for n in nos:
             if (rk, n) in have:
                 row, mod, f, s = have[(rk, n)]
-                out.append([row[0], row[1], row[2], row[3], s or band(n), row[5], mod, f, rk, n]); st['책'] += 1; continue
+                out.append([row[0], row[1], row[2], row[3], s or band(n), [[c[0], tail(c[1])] + list(c[2:]) for c in row[5]], mod, f, rk, n]); st['책'] += 1; continue
             q = raw[n]; a = (keys.get(rk) or {}).get(str(n))
             if a is None: miss.append(n); continue
             ch = [[c[0], clean(c[1])] for c in q['choices']]
