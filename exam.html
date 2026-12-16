@@ -130,6 +130,14 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .res { font-weight: 800; margin: 8px 0 2px; }
 .res.o { color: var(--ok); } .res.x { color: var(--ng); }
 .expl { font-size: 14px; color: var(--sub); white-space: pre-wrap; text-align: justify; border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; }
+.expl .xl, details.exp .xl { margin-top: 7px; line-height: 1.6; }
+.expl .xc, details.exp .xc { margin-top: 3px; line-height: 1.6; }
+.expl .xs, details.exp .xs { font-size: 12px; color: var(--faint); line-height: 1.5; text-align: left; }
+.expl .xl, .expl .xc, .expl .xs, details.exp .xl, details.exp .xc, details.exp .xs { white-space: normal; word-break: normal; line-break: strict; }
+.xm { display: inline-block; font-size: 12px; font-weight: 800; padding: 0 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
+.xm.o { color: var(--accent); background: rgba(42,95,152,.12); }
+.xm.x { color: var(--ng); background: rgba(192,53,43,.12); }
+.xt { font-size: 11.5px; color: var(--accent); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-right: 4px; white-space: nowrap; }
 .modal .bx.pick { max-height: 84vh; overflow-y: auto; }
 .modal .bx.pick .setbtn { height: 50px; }
 .sheet .row .btn { padding: 0 13px; }
@@ -172,6 +180,17 @@ const SUBS = ['민법총칙','물권법','채권총론','채권각론','민법',
 const NUM = ['①','②','③','④','⑤'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 해설 글 → 줄마다 나눠 보이기: 「▸ ① (O) …」 줄은 지문 표지를 색 칩으로, 〔…〕 꼬리표는 작은 딱지로, 출처 줄은 옅게
+const expTags = t => esc(t).replace(/〔([^〔〕]{1,24})〕/g, '<span class="xt">$1</span>');
+function fmtExp(e) {
+  return String(e == null ? '' : e).split('\n').map(l => {
+    let m;
+    if (/^▸ (출처|해설)\s*:/.test(l)) return `<div class="xs">${expTags(l.slice(2))}</div>`;
+    if ((m = l.match(/^▸ (\S{1,3}) \(([OX])\) ?(.*)$/))) return `<div class="xl"><b class="xm ${m[2] === 'O' ? 'o' : 'x'}">${esc(m[1])} ${m[2]}</b>${expTags(m[3])}</div>`;
+    if (l.startsWith('▸ ')) return `<div class="xl">${expTags(l.slice(2))}</div>`;
+    return l.trim() ? `<div class="xc">${expTags(l)}</div>` : '';
+  }).join('');
+}
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
              del(k) { try { localStorage.removeItem(k); } catch {} } };
@@ -657,9 +676,9 @@ const ctxHtml = c => { const plain = /^(?:다음|아래)?의?\s*(?:설명|기술
   return (plain ? '' : `<div class="ctx">${esc(c.text)}${c.note ? `<small>(${esc(c.note)})</small>` : ''}</div>`) + (c.box ? `<div class="box">${esc(c.box)}</div>` : ''); };
 // OX 지문 하나의 풀이 뒤 설명(해설 · 원 문항)
 const oxAfter = (g, open) => `${g.it.now ? `<div class="lawnote"><b>〔정답 변경〕</b> 출제 뒤 판례·법령이 바뀐 지문입니다. 해설이 밝힌 지금 기준(${g.it.a ? 'O' : 'X'})으로 채점했습니다. 출제 당시 공식 정답으로는 ${g.it.was ? 'O' : 'X'}였습니다.</div>` : lawNote(Object.assign({}, g.r, { e: g.it.e }))}
-  <div class="expl">${g.it.e ? esc(g.it.e) : '이 지문에는 따로 적힌 해설이 없습니다. 아래 원 문항의 해설을 보세요.'}</div>
+  <div class="expl">${g.it.e ? fmtExp(g.it.e) : '이 지문에는 따로 적힌 해설이 없습니다. 아래 원 문항의 해설을 보세요.'}</div>
   <details class="exp"${open ? ' open' : ''}><summary>원 문항 보기 — ${esc(g.r.sub)} 문${g.r.no} ${esc(g.it.lb)}</summary><div>${fullHtml(g.r, null)}</div>
-  <details class="exp"><summary>문항 전체 해설</summary><div>${esc(g.r.e)}</div></details></details>`;
+  <details class="exp"><summary>문항 전체 해설</summary><div>${fmtExp(g.r.e)}</div></details></details>`;
 
 /* ── 화면: 한 문제씩 ── */
 function drill() {
@@ -697,7 +716,7 @@ function drShow() {
       ${done ? `<div class="res ${ok ? 'o' : 'x'}">이 지문은 ${oxWord(R, g.it.a)} — ${ok ? '맞혔습니다' : '틀렸습니다'}</div>${oxAfter(g, false)}` : ''}</div>`;
   } else { const r = g.r, [stem, box] = split5(r.q), ok = done && drOk(g, my);
     html = `<div class="q"><div class="hd"><span class="no">${i + 1}.</span>${done ? `<span class="verdict ${ok ? 'o' : 'x'}">${ok ? '정답' : '오답'}</span>` : ''}<span class="src">${esc(r.sub)} · 문${r.no}</span></div>` +
-      (done ? fullHtml(r, my) + lawNote(r) + `<div class="expl">${esc(r.e)}</div>`
+      (done ? fullHtml(r, my) + lawNote(r) + `<div class="expl">${fmtExp(r.e)}</div>`
             : `<div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
                ${r.ch.map(c => `<button class="ch" data-v="${esc(c[0])}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></button>`).join('')}`) + `</div>`;
   }
@@ -739,7 +758,7 @@ function drResult(filter) {
     html += g.it ? `<div class="q"><div class="hd"><span class="no">${x.n}.</span>${vd}<span class="src">${esc(g.r.sub)} · 문${g.r.no} ${esc(g.it.lb)}</span></div>
         ${ctxHtml(oxOf(g.r).ctx)}${oxPre(oxOf(g.r), g.it)}<div class="stmt">${esc(g.it.t)}</div><div class="muted">정답 ${oxWord(oxOf(g.r), g.it.a)} · 고른 답 ${x.my ? 'O' : 'X'}</div>${oxAfter(g, false)}</div>`
       : `<div class="q"><div class="hd"><span class="no">${x.n}.</span>${vd}<span class="src">${esc(g.r.sub)} · 문${g.r.no}</span></div>${fullHtml(g.r, x.my)}
-        ${lawNote(g.r)}<details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${esc(g.r.e)}</div></details></div>`; });
+        ${lawNote(g.r)}<details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${fmtExp(g.r.e)}</div></details></div>`; });
   html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px"><button class="btn sec" id="again" style="height:46px"${bad.length ? '' : ' disabled'}>틀린 것만 다시</button><button class="btn pri" id="hm" style="height:46px">다른 회차</button></div>`;
   $('#app').innerHTML = html;
   $('#app').onclick = e => {
@@ -824,7 +843,7 @@ function result(rn, filter) {
       <div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
       ${x.r.ch.map(c => `<div class="ch ${okAns(x.r, c[0]) ? 'ok' : c[0] === x.my ? 'bad' : ''}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></div>`).join('')}
       <div class="muted">정답 ${esc(x.r.a === '' ? '전원 정답 처리' : x.r.a)}${x.my != null ? ` · 고른 답 ${esc(x.my)}` : ''}</div>
-      ${lawNote(x.r)}<details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${esc(x.r.e)}</div></details></div>`;
+      ${lawNote(x.r)}<details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${fmtExp(x.r.e)}</div></details></div>`;
   });
   html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px"><button class="btn sec" id="again" style="height:46px">같은 회차 다시</button><button class="btn pri" id="hm" style="height:46px">다른 회차</button></div>`;
   $('#app').innerHTML = html;
