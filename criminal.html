@@ -1060,15 +1060,15 @@ html.light .subject-tab.on{color:#fff;}
   /* 머리(제목·과목 탭)는 문제를 푸는 동안 화면에 붙어 따라오지 않게 한다 — 폰에서 120px 남짓을 늘 차지했다. 위로 올리면 다시 보인다. */
   html.quizzing .hdr{position:static;}
   html.quizzing .timer-row{top:6px;}
-  html.quizzing .main{padding:10px 10px 80px;}
+  html.quizzing .main{padding:10px 5px 80px;}   /* 폰: 양옆 여백을 줄여 한 줄에 글자가 더 들어가게(2026-12-17) */
   body .back-btn{margin-bottom:8px;}
   body .prog-wrap{margin-bottom:10px;}
-  body .qcard{padding:11px 12px;margin-bottom:8px;border-radius:14px;}
+  body .qcard{padding:11px 9px;margin-bottom:8px;border-radius:12px;}
   body .qcard .question{font-size:14.5px;line-height:1.62;}
-  body .qcard .fact-box{padding:9px 11px;margin-bottom:8px;line-height:1.62;}
+  body .qcard .fact-box{padding:8px 8px;margin-bottom:8px;line-height:1.62;}
   body .bogi-item{margin-bottom:5px;}
   body .mc-row{gap:5px;margin-top:8px;}
-  body .mc-btn{padding:8px 10px 8px 9px;gap:7px;line-height:1.5;border-radius:10px;letter-spacing:-.15px;}
+  body .mc-btn{padding:8px 8px 8px 7px;gap:7px;line-height:1.5;border-radius:10px;letter-spacing:-.15px;}
   body .mc-line.has-mark .mc-btn{min-height:54px;}
   body .ch-mark{left:2px;top:28px;}
   body .ch-mark.inl{position:static;}
@@ -1081,7 +1081,7 @@ html.light .subject-tab.on{color:#fff;}
 .mc-btn{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--bd);background:var(--sf2);color:var(--tx);font-size:14px;line-height:1.65;cursor:pointer;transition:all .15s cubic-bezier(.2,.8,.2,1);font-family:'Noto Sans KR',sans-serif;}
 .mc-btn:not(:disabled):hover{border-color:var(--blue);transform:translateY(-1px);}
 .mc-btn:disabled{cursor:default;}
-.mc-no{flex:0 0 auto;font-weight:700;color:var(--tx3);}
+.mc-no{flex:0 0 auto;font-weight:800;color:var(--tx);font-size:1.15em;}   /* 선지 번호 ①~⑤ — 옅은 회색이라 잘 안 보였다(2026-12-17) */
 .mc-tx{flex:1;min-width:0;}
 .mc-btn.sel{border-color:var(--blue);background:var(--sf);}
 .mc-btn.ans{border-color:var(--ok);background:var(--ok-bg);}
