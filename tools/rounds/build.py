@@ -49,7 +49,9 @@ for area, C in A.items():
         known = {n: C['band'].get(have[(rk, n)][3]) for n in nos if (rk, n) in have and have[(rk, n)][3]}
         def band(n):
             if area == '민사' and n <= 35: return '민법'  # 민사법 문1~35는 변시·모의 모두 민법(끝의 가족법이 이웃 상법 문항에 끌려가던 것)
-            if known: return known[min(known, key=lambda x: (abs(x - n), x))]
+            if known:
+                k = min(known, key=lambda x: (abs(x - n), x))
+                if area != '민사' or rk not in ('모15-1', '모15-2', '모15-3', '모19-3', '모20-2'): return known[k]  # 이 회차들은 책에 상법 문항만 있어 이웃을 따르면 민소가 상법으로 잡힘 — 번호대로
             return {'민사': '민법' if n <= 35 else ('민사소송법' if n <= 52 else '상법'), '형사': '형법' if n <= 20 else '형사소송법', '공법': '헌법' if n <= 20 else '행정법'}[area]
         st = collections.Counter(); miss = []
         for n in nos:
