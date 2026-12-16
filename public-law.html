@@ -1135,6 +1135,7 @@ html.light .subject-tab.on{color:#fff;}
 .exam-link-t{font-size:14px;font-weight:700;white-space:nowrap;}
 .exam-link-d{flex:1;min-width:0;font-size:11.5px;color:var(--tx3);line-height:1.45;}
 .exam-link-go{font-size:18px;color:var(--tx3);}
+.exam-link-w{font-weight:600;color:var(--gf);}
 /* 개정 확인 · 판례 변경 */
 .lawrev{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--gold);background:var(--sf2);font-size:12.5px;line-height:1.6;color:var(--tx2);text-align:left;}
 .lawrev-h{margin-bottom:6px;}
@@ -1700,7 +1701,18 @@ function App() {
       return [mod.id, { due, wc: allWrong.size, mc: allMarked.size, answered,
                         pct: total ? Math.round(answered/total*100) : 0 }];
     }));
-    setHubStats(Object.fromEntries(entries));
+    // 책에 없는 새 기출 문항(회차별 풀기에서만 풀 수 있는 것) — 기록 모듈 기출민사·기출형사·기출공법. 과목 카드가 없어
+    // 여기 오늘의 복습·회차별 풀기 줄에 수만 보이고, 누르면 회차별 풀기에서 그 묶음이 바로 열린다.
+    let gx = null;
+    try {
+      const pg = (location.pathname.split('/').pop() || '');
+      const NM = pg === 'criminal.html' ? '기출형사' : pg === 'public-law.html' ? '기출공법' : '기출민사';
+      const S = all[NM] || {};
+      const w = new Set([...(S.wrong_1 || []), ...((S._root || {}).wrong_1 || []), ...(await gr(K_WRONG(userId, NM, 1), []))].map(String));
+      const dl = Object.assign({}, S.days || {}, (await gr(K_DAYS(userId, NM), null)) || {});
+      gx = { wc: w.size, due: srsPlan(dl, w, dayKey()).due.length };
+    } catch {}
+    setHubStats({ ...Object.fromEntries(entries), '@기출': gx });
   }
 
   async function loadModuleData(mid) {
@@ -2786,8 +2798,10 @@ function App() {
               {(() => {
                 // 오늘의 복습 — 과목마다 오늘 다시 볼 문항 수. 누르면 그 과목 설정으로 간다(맨 위 「오늘의 복습」 카드에서 시작).
                 const list = MODULE_REGISTRY.filter(m => m.status==="active" && (hubStats[m.id]||{}).due > 0);
-                if (!list.length) return null;
-                const sum = list.reduce((s, m) => s + hubStats[m.id].due, 0);
+                const gx = hubStats['@기출'] || {};
+                if (!list.length && !gx.due) return null;
+                const sum = list.reduce((s, m) => s + hubStats[m.id].due, 0) + (gx.due || 0);
+                const gArea = BR_PAGE === 'criminal.html' ? '형사' : BR_PAGE === 'public-law.html' ? '공법' : '민사';
                 return (
                   <div className="card srs-hub">
                     <div className="card-title">🔁 오늘의 복습 <span className="cnt-badge">{sum}문제</span></div>
@@ -2798,6 +2812,7 @@ function App() {
                           setScreen("quiz"); setInQuiz(false); setDone(false);
                         }}>{m.label || m.id}{m.parent ? " 5지" : ""} <b>{hubStats[m.id].due}</b></button>
                       ))}
+                      {gx.due > 0 && <a className="srs-chip" style={{textDecoration:"none"}} href={"exam.html?mode=mc&area=" + encodeURIComponent(gArea) + "&go=review"}>책에 없는 기출 <b>{gx.due}</b></a>}
                     </div>
                     <div className="srs-note">틀리거나 헷갈림 표시한 문제를 1일·3일·7일·21일 뒤에 다시 냅니다. 과목을 누르면 설정 화면 맨 위에서 바로 시작할 수 있습니다.</div>
                   </div>
@@ -2806,7 +2821,7 @@ function App() {
               {/* 회차별 풀기 — 변시·모의를 회차별로: 5지 한 문제씩 · OX로 바꿔 · 실전 모드(exam.html). 따로 선 화면이라 링크로 간다 */}
               <a className="exam-link" href={"exam.html?area=" + encodeURIComponent(BR_PAGE === 'criminal.html' ? '형사' : BR_PAGE === 'public-law.html' ? '공법' : '민사')}>
                 <span className="exam-link-t">📅 회차별 풀기</span>
-                <span className="exam-link-d">변시 1~15회·모의 2013~2026 전 회차 — 5지 그대로 · 선지를 섞어 OX로 · 실전 모드</span>
+                <span className="exam-link-d">변시 1~15회·모의 2013~2026 전 회차 — 5지 그대로 · 선지를 섞어 OX로 · 실전 모드{(hubStats['@기출'] || {}).wc > 0 && <b className="exam-link-w"><br/>틀린 새 기출 {hubStats['@기출'].wc}문 — 맨 위 「틀린 기출 다시 풀기」</b>}</span>
                 <span className="exam-link-go">›</span>
               </a>
               <div className="card-title">학습 범위 선택</div>
