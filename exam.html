@@ -20,7 +20,7 @@ html.dark { --ink:#e6e9ee; --sub:#a3adba; --faint:#7d8795; --line:#2c3644; --bg:
   --ok:#4ebd77; --ng:#ef7d72; --sel:#243247; --selbd:#3b5273; --okbg:#173326; --okbd:#2c6b48; --ngbg:#3a1f1d; --ngbd:#7a3a34; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-text-size-adjust: 100%; }
-body { font-size: 15.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+body { font-size: 15.5px; line-height: 1.6; word-break: normal; overflow-wrap: anywhere; }
 button { font: inherit; cursor: pointer; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 0 14px 150px; zoom: var(--law-fs,1); }
 header.top { position: sticky; top: 0; z-index: 10; background: var(--navy); color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 14px 8px; }
@@ -137,7 +137,7 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .expl .xc, details.exp .xc { margin-top: 6px; line-height: 1.7; }
 .expl .xs, details.exp .xs { font-size: 12px; color: var(--faint); line-height: 1.5; text-align: left; }
 .expl .xl, .expl .xc, .expl .xs, .expl .xp, details.exp .xl, details.exp .xc, details.exp .xs, details.exp .xp { white-space: normal; word-break: normal; line-break: strict; }
-.expl .ct, details.exp .ct { word-break: break-all; }
+.expl .ct, details.exp .ct { word-break: break-all !important; }
 .xm { display: inline-block; font-size: 12px; font-weight: 800; padding: 0 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
 .xm.o { color: var(--accent); background: rgba(42,95,152,.12); }
 .xm.x { color: var(--ng); background: rgba(192,53,43,.12); }
@@ -147,6 +147,15 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .sheet .row .btn { padding: 0 13px; }
 .loading { text-align: center; color: var(--sub); padding: 60px 0; }
 @media (max-width: 480px) { body { font-size: 15px; } .q { padding: 12px 11px 8px; } }
+</style>
+<style id="line-fill">
+/* 줄 끝까지 채우기 — 앱 전체 규칙 (2026-12-17)
+   한글에 word-break: keep-all 을 주면 낱말을 통째로 다음 줄로 넘겨 오른쪽이 비고 줄이 일찍 꺾인다.
+   text-wrap: pretty / balance 도 마지막 줄을 늘리려고 앞줄을 일찍 꺾는다.
+   그래서 어느 요소든(바깥 /prefs.js·/auth.js·/lawgo.js·/feedback.js 가 붙이는 창 포함) 이런 설정이 다시 들어와도 먹지 않게 여기서 막는다.
+   일부러 글자 단위로 끊는 곳(break-all)만 그 규칙에 !important 를 달아 이 규칙보다 앞서게 둔다.
+   새 CSS 에 keep-all · text-wrap: pretty/balance 를 쓰지 말 것 — 써도 이 규칙에 막힌다. */
+*, *::before, *::after { word-break: normal !important; text-wrap-style: auto !important; }
 </style>
 </head>
 <body>
