@@ -20,7 +20,7 @@ html.dark { --ink:#e6e9ee; --sub:#a3adba; --faint:#7d8795; --line:#2c3644; --bg:
   --ok:#4ebd77; --ng:#ef7d72; --sel:#243247; --selbd:#3b5273; --okbg:#173326; --okbd:#2c6b48; --ngbg:#3a1f1d; --ngbd:#7a3a34; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; -webkit-text-size-adjust: 100%; }
-body { font-size: 15.5px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+body { font-size: 15.5px; line-height: 1.6; word-break: normal; overflow-wrap: anywhere; }
 button { font: inherit; cursor: pointer; }
 .wrap { max-width: 760px; margin: 0 auto; padding: 0 14px 150px; zoom: var(--law-fs,1); }
 header.top { position: sticky; top: 0; z-index: 10; background: var(--navy); color: #fff; padding: calc(env(safe-area-inset-top) + 8px) 14px 8px; }
@@ -47,6 +47,19 @@ h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.5px; }
 .setbtn .last { margin-left: auto; text-align: right; font-size: 12px; color: var(--sub); white-space: nowrap; }
 .setbtn .last strong { display: block; color: var(--accent); font-size: 15px; }
 .setbtn.resume { border: 2px solid var(--accent); }
+/* 회차 고르기 — 연도별로 한 줄에 세 칸, 맨 위 검색칸(2026-12-17) */
+.rsearch { position: relative; margin: 14px 0 4px; }
+.rsearch input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; padding: 0 36px 0 12px; }
+.rsearch input:focus { outline: none; border-color: var(--accent); }
+.rsearch button { position: absolute; right: 4px; top: 5px; width: 32px; height: 32px; border: 0; background: none; color: var(--faint); font-size: 18px; }
+.yr { font-size: 12.5px; font-weight: 800; color: var(--sub); margin: 12px 0 5px; }
+.rgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rcell { display: flex; flex-direction: column; align-items: flex-start; min-height: 58px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; color: var(--ink); line-height: 1.3; }
+.rcell:active { background: var(--soft); }
+.rcell b { font-size: 15px; }
+.rcell small { font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+.rcell .last { font-size: 11.5px; color: var(--accent); font-weight: 700; margin-top: 2px; }
+.rnone { display: none; color: var(--sub); font-size: 13.5px; margin: 10px 2px; }
 .rules { font-size: 13.5px; color: var(--sub); margin: 6px 0 0; padding-left: 18px; }
 .q { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px 10px; margin: 12px 0; scroll-margin-top: 70px; }
 .q .hd { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
@@ -55,7 +68,7 @@ h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.5px; }
 .stem { font-weight: 600; white-space: pre-wrap; }
 .box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; white-space: pre-wrap; font-size: 15px; background: var(--soft); }
 .ch { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 10px; padding: 7px 8px; margin: 2px 0; color: var(--ink); }
-.ch .n { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 1.6px solid var(--faint); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--sub); margin-top: 1px; }
+.ch .n { flex: 0 0 auto; width: 27px; height: 27px; border-radius: 50%; border: 2px solid var(--sub); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: var(--ink); margin-top: 0; font-variant-numeric: tabular-nums; line-height: 1; }
 .ch.sel { background: var(--sel); border-color: var(--selbd); }
 .ch.sel .n { background: var(--accent); border-color: var(--accent); color: #fff; }
 .ch.ok { background: var(--okbg); border-color: var(--okbd); }
@@ -105,7 +118,7 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .omr .r { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .omr .r .no { width: 30px; font-weight: 800; font-size: 14px; color: var(--sub); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .omr .r .bs { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.omr .b { height: 32px; border-radius: 16px; border: 1.6px solid var(--faint); background: none; color: var(--sub); font-size: 14px; font-weight: 700; padding: 0; }
+.omr .b { height: 32px; border-radius: 16px; border: 2px solid var(--sub); background: none; color: var(--ink); font-size: 15px; font-weight: 800; padding: 0; }
 .omr .b.sel { background: var(--ink); border-color: var(--ink); color: var(--card); }
 .modal { position: fixed; inset: 0; background: rgba(15,20,30,.5); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .modal .bx { background: var(--card); border-radius: 16px; padding: 20px; max-width: 360px; width: 100%; }
@@ -137,7 +150,7 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .expl .xc, details.exp .xc { margin-top: 6px; line-height: 1.7; }
 .expl .xs, details.exp .xs { font-size: 12px; color: var(--faint); line-height: 1.5; text-align: left; }
 .expl .xl, .expl .xc, .expl .xs, .expl .xp, details.exp .xl, details.exp .xc, details.exp .xs, details.exp .xp { white-space: normal; word-break: normal; line-break: strict; }
-.expl .ct, details.exp .ct { word-break: break-all; }
+.expl .ct, details.exp .ct { word-break: break-all !important; }
 .xm { display: inline-block; font-size: 12px; font-weight: 800; padding: 0 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
 .xm.o { color: var(--accent); background: rgba(42,95,152,.12); }
 .xm.x { color: var(--ng); background: rgba(192,53,43,.12); }
@@ -146,7 +159,22 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .modal .bx.pick .setbtn { height: 50px; }
 .sheet .row .btn { padding: 0 13px; }
 .loading { text-align: center; color: var(--sub); padding: 60px 0; }
-@media (max-width: 480px) { body { font-size: 15px; } .q { padding: 12px 11px 8px; } }
+@media (max-width: 480px) { body { font-size: 15px; } .q { padding: 12px 11px 8px; }
+  /* 폰 — 문제 카드를 화면 양끝까지 펴고(바깥 14px·카드 테두리) 안쪽 여백을 줄여 한 줄에 글자가 더 들어가게.
+     글자 안쪽 여백이 한쪽 39px → 17px, 줄 폭 297px → 341px(약 15% 넓어짐, 아이폰 세로 375px 기준). 글자 크기는 그대로 */
+  .wrap > .q { margin-left: -14px; margin-right: -14px; border-radius: 0; border-left: 0; border-right: 0; padding: 12px 8px 8px; }
+  .wrap > .q .box { padding: 7px 8px; }
+  .wrap > .q .ch { padding: 6px 4px; gap: 9px; }
+}
+</style>
+<style id="line-fill">
+/* 줄 끝까지 채우기 — 앱 전체 규칙 (2026-12-17)
+   한글에 word-break: keep-all 을 주면 낱말을 통째로 다음 줄로 넘겨 오른쪽이 비고 줄이 일찍 꺾인다.
+   text-wrap: pretty / balance 도 마지막 줄을 늘리려고 앞줄을 일찍 꺾는다.
+   그래서 어느 요소든(바깥 /prefs.js·/auth.js·/lawgo.js·/feedback.js 가 붙이는 창 포함) 이런 설정이 다시 들어와도 먹지 않게 여기서 막는다.
+   일부러 글자 단위로 끊는 곳(break-all)만 그 규칙에 !important 를 달아 이 규칙보다 앞서게 둔다.
+   새 CSS 에 keep-all · text-wrap: pretty/balance 를 쓰지 말 것 — 써도 이 규칙에 막힌다. */
+*, *::before, *::after { word-break: normal !important; text-wrap-style: auto !important; }
 </style>
 </head>
 <body>
@@ -182,6 +210,8 @@ const AREAS = {
 };
 const SUBS = ['민법총칙','물권법','채권총론','채권각론','민법','민사소송법','상법','형법총론','형법각론','형법','형사소송법','헌법','행정법총론','행정법각론','행정법'];
 const NUM = ['①','②','③','④','⑤'];
+// 선지 번호 동그라미 안에 쓸 글자 — 원문자(①)를 테두리 원 안에 또 넣으면 원이 겹쳐 숫자가 작게 보인다. 데이터 값(①)은 그대로 둔다
+const numTxt = v => { const i = NUM.indexOf(v); return i < 0 ? v : String(i + 1); };
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 해설 글 → 줄마다 나눠 보이기: 「▸ ① (O) …」 줄은 지문 표지를 색 칩으로, 〔…〕 꼬리표는 작은 딱지로, 출처 줄은 옅게
@@ -400,6 +430,28 @@ window.addEventListener('popstate', () => { if (depth > 0) depth--; onBack(); })
 /* ── 화면: 회차 고르기 ── */
 const fmt = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 function stopTick() { if (tick) clearInterval(tick); tick = null; }
+let roundQ = '';          // 회차 검색어 — 화면을 다시 그려도 남긴다
+// 회차 검색용 글: 「15회」「제15회」「변시15」「2026」「26년」「24-2」「2차」「8월」 꼴로 다 찾히게
+function roundTerms(k) {
+  let m = k.match(/^변(\d+)$/);
+  if (m) { const n = +m[1], y = 2011 + n; return { n, y, kind: 'bar', s: `변시${n} 변${n} 제${n}회 ${n}회 ${y} ${y % 100}년 변호사시험` }; }
+  m = k.match(/^모(\d\d)-(\d)$/);
+  if (m) { const y = 2000 + +m[1], c = +m[2], mo = ['6', '8', '10'][c - 1]; return { y, c, mo, kind: 'mock', s: `모의 모${m[1]}-${c} ${m[1]}-${c} ${y} ${m[1]}년 ${c}차 ${mo}월 법전협` }; }
+  return { s: k };
+}
+function roundHit(k, q) {
+  const T = roundTerms(k), toks = q.replace(/[·,/]/g, ' ').split(/\s+/).filter(Boolean);
+  return toks.every(t => {
+    let m;
+    if ((m = t.match(/^(?:제)?(\d+)회$/))) return T.kind === 'bar' && T.n === +m[1];          // 「1회」가 11회까지 잡지 않게
+    if ((m = t.match(/^(\d)차$/))) return T.kind === 'mock' && T.c === +m[1];
+    if ((m = t.match(/^(\d+)월$/))) return T.kind === 'mock' && T.mo === m[1];
+    if ((m = t.match(/^(\d{4})(?:년)?$/))) return T.y === +m[1];
+    if ((m = t.match(/^(\d\d)년$/))) return T.y === 2000 + +m[1];
+    if ((m = t.match(/^(\d{1,2})$/))) return T.kind === 'bar' ? (T.n === +m[1] || T.y % 100 === +m[1]) : T.y % 100 === +m[1];   // 숫자만 — 회차 번호나 연도 끝 두 자리
+    return T.s.replace(/\s+/g, ' ').toLowerCase().includes(t.toLowerCase()) || T.s.replace(/\s+/g, '').includes(t);
+  });
+}
 async function home() {
   stopTick(); onBackFn = null; document.onkeydown = null; window.scrollTo(0, 0);
   $('#sheet').innerHTML = ''; $('#omr').innerHTML = '';
@@ -424,13 +476,19 @@ async function home() {
   const saved = exam_ ? ls.get(LS_RUN, null) : ls.get(LS_DR(mode), null);
   const keys = Object.keys(P.rounds).filter(k => P.rounds[k].length >= 10);
   const bar = keys.filter(k => k[0] === '변').sort().reverse(), mock = keys.filter(k => k[0] === '모').sort().reverse();
-  const btn = k => { const qs = P.rounds[k], n = qs.length, h = lastOf(k);
+  // 회차 한 칸 — 연도 줄 안에 세 칸씩. 긴 이름(roundLabel)은 풀이 화면 제목에 그대로 쓴다
+  const btn = k => { const qs = P.rounds[k], n = qs.length, h = lastOf(k), T = roundTerms(k);
     let sm;
-    if (exam_) sm = `${n}문 · ${minsFor(area, n)}분${n < A.full ? ' · 실린 문항만' : ''}`;
-    else if (ox) { const use = qs.filter(q => oxOf(q).items.length).length; sm = `${oxKeys(qs).length}지문 · ${n}문 가운데 ${use}문`; }
+    if (exam_) sm = `${n}문 · ${minsFor(area, n)}분${n < A.full ? '*' : ''}`;
+    else if (ox) sm = `${oxKeys(qs).length}지문`;
     else sm = `${n}문`;
-    return `<button class="setbtn" data-key="${k}"><span class="tx"><b>${esc(roundLabel(k))}</b><small>${sm}</small></span>${h ? `<span class="last">최근<strong>${h.ok}/${h.n}</strong>${esc(h.date)}</span>` : ''}</button>`; };
-  let html = head;
+    const nm = T.kind === 'bar' ? `제${T.n}회` : T.kind === 'mock' ? `${T.c}차 · ${T.mo}월` : roundLabel(k);
+    const yr = T.kind === 'bar' ? `${T.y}년 · ` : '';
+    return `<button class="rcell" data-key="${k}" title="${esc(roundLabel(k))}"><b>${esc(nm)}</b><small>${yr}${sm}</small>${h ? `<span class="last">최근 ${h.ok}/${h.n} · ${esc(h.date)}</span>` : ''}</button>`; };
+  // 변시는 한 줄에 세 회씩, 모의는 연도마다 한 줄(1·2·3차)
+  const years = [...new Set(mock.map(k => roundTerms(k).y))];
+  const grid = ks => `<div class="rgrid">${ks.map(btn).join('')}</div>`;
+  let html = head + `<div class="rsearch"><input id="rQ" type="search" inputmode="search" placeholder="회차 검색 — 15회 · 2024 · 24-2 · 8월" value="${esc(roundQ)}" autocomplete="off"><button id="rQx" aria-label="검색어 지우기"${roundQ ? '' : ' hidden'}>×</button></div>`;
   if (exam_ && saved && !saved.done && AREAS[saved.area]) html += `<button class="setbtn resume" data-act="resume"><span class="tx"><b>이어 풀기 — ${esc(AREAS[saved.area].label)} ${esc(saved.name)}</b><small>${Object.keys(saved.ans).length}/${saved.ids.length} 표시 · 남은 시간 ${fmt(Math.max(0, saved.end - Date.now()))}</small></span></button>`;
   if (!exam_ && saved && !saved.done && AREAS[saved.area] && saved.ids && saved.ids.length) html += `<button class="setbtn resume" data-act="resume"><span class="tx"><b>이어 풀기 — ${esc(AREAS[saved.area].label)} ${esc(saved.name)}${saved.sub ? ' · ' + esc(saved.sub) : ''}</b><small>${Object.keys(saved.ans || {}).length}/${saved.ids.length} 풂</small></span></button>`;
   if (goOnce && !exam_) { await wrongSync(area); if (AREAS[area] !== A || mode !== M) return; }   // 새 기기면 서버 기록부터
@@ -438,8 +496,10 @@ async function home() {
   if (dq.length) html += `<button class="setbtn" data-act="review"><span class="tx"><b>🔁 오늘 복습할 기출</b><small>책에 없는 새 기출 문항 · 틀린 뒤 1·3·7·21일째 다시 보는 ${dq.length}문${ox ? ` · ${oxKeys(dq).length}지문` : ''}</small></span></button>`;
   if (wq.length) html += `<button class="setbtn" data-act="wrong"><span class="tx"><b>틀린 기출 다시 풀기</b><small>책에 없는 새 기출 문항 가운데 틀린 ${wq.length}문${ox ? ` · ${oxKeys(wq).length}지문` : ' · 맞히면 여기서 빠짐'}</small></span></button>`;
   if (!exam_) wrongSync(area).then(ch => { if (ch && AREAS[area] === A && mode === M && $('#app [data-key]')) home(); });
-  html += `<div class="grp">변호사시험</div>` + (bar.map(btn).join('') || `<p class="muted">실린 회차가 없습니다.</p>`);
-  html += `<div class="grp">법전협 모의시험</div>` + (mock.map(btn).join('') || `<p class="muted">실린 회차가 없습니다.</p>`);
+  html += `<div class="rlist"><div class="grp">변호사시험</div>` + (bar.length ? `<div class="yg">${grid(bar)}</div>` : `<p class="muted">실린 회차가 없습니다.</p>`);
+  html += `<div class="grp">법전협 모의시험</div>` + (years.map(y => `<div class="yg"><div class="yr">${y}년</div>${grid(mock.filter(k => roundTerms(k).y === y).sort())}</div>`).join('') || `<p class="muted">실린 회차가 없습니다.</p>`);
+  html += `<p class="rnone" id="rNone">맞는 회차가 없습니다.</p></div>`;
+  if (exam_ && keys.some(k => P.rounds[k].length < A.full)) html += `<p class="muted" style="margin:8px 2px 0">* 실린 문항만 — 회차에 실린 문항이 ${A.full}문보다 적어 시간도 그 비율로 줄입니다.</p>`;
   html += `<div class="card"><b>안내</b><ul class="rules">` + (exam_ ? `
   <li>${A.label} 선택형은 ${A.full}문 ${A.min}분입니다. 실린 문항이 그보다 적은 회차는 같은 비율로 시간을 줄입니다.</li>
   <li>답은 문제에서 고르거나 아래 「답안지」(OMR)에서 칠합니다. 같은 답을 한 번 더 누르면 지워집니다.</li>
@@ -466,7 +526,8 @@ async function home() {
   $('#app').innerHTML = html;
   $('#app').onclick = e => {
     if (sw(e)) return;
-    const b = e.target.closest('.setbtn'); if (!b) return;
+    if (e.target.id === 'rQx') { roundQ = ''; $('#rQ').value = ''; rFilter(); $('#rQ').focus(); return; }
+    const b = e.target.closest('.setbtn, .rcell'); if (!b) return;
     if (b.dataset.act === 'resume') { exam_ ? resume(saved) : drResume(saved); return; }
     if (b.dataset.act === 'wrong') { if (ox && !oxKeys(wq).length) return toast('O/X로 바꿀 수 있는 지문이 없습니다.'); return startDrill(WKEY, '', wq); }
     if (b.dataset.act === 'review') { if (ox && !oxKeys(dq).length) return toast('O/X로 바꿀 수 있는 지문이 없습니다.'); return startDrill(RKEY, '', dq); }
@@ -477,6 +538,21 @@ async function home() {
       ls.set(LS_RUN, run); pushLayer(); exam(); };
     if (saved && !saved.done && saved.end > Date.now()) confirmBox('풀던 회차가 있습니다. 그것은 버리고 새로 시작할까요?', '새로 시작', go); else go();
   };
+  // 회차 검색 — 다시 그리지 않고 칸만 숨긴다(입력 중 글쇠판이 닫히지 않게)
+  function rFilter() {
+    const q = roundQ.trim();
+    let any = false;
+    document.querySelectorAll('#app .rcell').forEach(c => { const on = !q || roundHit(c.dataset.key, q); c.style.display = on ? '' : 'none'; if (on) any = true; });
+    document.querySelectorAll('#app .yg').forEach(g => { g.style.display = g.querySelector('.rcell:not([style*="none"])') ? '' : 'none'; });
+    document.querySelectorAll('#app .rlist .grp').forEach(g => { const n = g.nextElementSibling; let vis = false;
+      for (let el = n; el && !el.classList.contains('grp') && !el.classList.contains('rnone'); el = el.nextElementSibling) if (el.style.display !== 'none') vis = true;
+      g.style.display = vis ? '' : 'none'; });
+    $('#rNone').style.display = any ? 'none' : 'block';
+    $('#rQx').hidden = !q;
+  }
+  $('#rQ').oninput = e => { roundQ = e.target.value; rFilter(); };
+  $('#rQ').onkeydown = e => { if (e.key === 'Enter') { const v = [...document.querySelectorAll('#app .rcell')].filter(c => c.style.display !== 'none'); if (v.length === 1) v[0].click(); else e.target.blur(); } };
+  if (roundQ) rFilter();
   if (goOnce && !exam_) { const g = goOnce; goOnce = null; const btn = $(`#app [data-act="${g}"]`); if (btn) btn.click(); }
 }
 async function resume(saved) {
@@ -497,7 +573,7 @@ function exam() {
   qs.forEach((r, i) => { const [stem, box] = split5(r.q);
     html += `<div class="q" id="q${i + 1}"><div class="hd"><span class="no">${i + 1}.</span><span class="src">${esc(r.sub)}</span></div>
       <div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
-      ${r.ch.map(c => `<button class="ch" data-q="${i + 1}" data-v="${esc(c[0])}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></button>`).join('')}</div>`;
+      ${r.ch.map(c => `<button class="ch" data-q="${i + 1}" data-v="${esc(c[0])}"><span class="n">${esc(numTxt(c[0]))}</span><span>${esc(c[1])}</span></button>`).join('')}</div>`;
   });
   html += `<button class="btn pri full" id="submit" style="margin-top:18px">답안 제출하고 채점</button>`;
   $('#app').innerHTML = html;
@@ -515,7 +591,7 @@ function exam() {
   $('#omrBtn').onclick = () => {
     $('#omr').innerHTML = `<div class="omr"><div class="pn"><div class="hdr"><b>답안지 (OMR)</b><span class="muted" id="omrCnt"></span><button class="btn sec" id="omrX">닫기</button></div>
       <div class="rows">${qs.map((r, i) => `<div class="r"><button class="no" data-jump="${i + 1}">${i + 1}</button><div class="bs">${r.ch.map(c =>
-        `<button class="b" data-oq="${i + 1}" data-v="${esc(c[0])}">${esc(c[0])}</button>`).join('')}</div></div>`).join('')}</div></div></div>`;
+        `<button class="b" data-oq="${i + 1}" data-v="${esc(c[0])}">${esc(numTxt(c[0]))}</button>`).join('')}</div></div>`).join('')}</div></div></div>`;
     const o = $('#omr .omr');
     o.onclick = e => {
       if (e.target === o || e.target.id === 'omrX') return closeOmr();
@@ -684,7 +760,7 @@ async function drResume(saved) {
 }
 const fullHtml = (r, my) => { const [stem, box] = split5(r.q);
   return `<div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
-    ${r.ch.map(c => `<div class="ch ${okAns(r, c[0]) ? 'ok' : c[0] === my ? 'bad' : ''}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></div>`).join('')}
+    ${r.ch.map(c => `<div class="ch ${okAns(r, c[0]) ? 'ok' : c[0] === my ? 'bad' : ''}"><span class="n">${esc(numTxt(c[0]))}</span><span>${esc(c[1])}</span></div>`).join('')}
     <div class="muted">정답 ${esc(r.a === '' ? '전원 정답 처리' : r.a)}${my != null ? ` · 고른 답 ${esc(my)}` : ''}</div>`; };
 // 지문 위·아래에 붙는 알림 — 풀기 전에도 보인다
 const oxPre = (R, it) => (it.old ? `<div class="lawnote"><b>〔출제 당시 기준〕</b> 출제 뒤 판례·법령이 바뀌었다는 표시가 있는 문항입니다. 출제 당시 기준으로 답하세요.</div>` : '')
@@ -737,7 +813,7 @@ function drShow() {
     html = `<div class="q"><div class="hd"><span class="no">${i + 1}.</span>${done ? `<span class="verdict ${ok ? 'o' : 'x'}">${ok ? '정답' : '오답'}</span>` : ''}<span class="src">${esc(r.sub)} · 문${r.no}</span></div>` +
       (done ? fullHtml(r, my) + lawNote(r) + `<div class="expl">${fmtExp(r.e)}</div>`
             : `<div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
-               ${r.ch.map(c => `<button class="ch" data-v="${esc(c[0])}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></button>`).join('')}`) + `</div>`;
+               ${r.ch.map(c => `<button class="ch" data-v="${esc(c[0])}"><span class="n">${esc(numTxt(c[0]))}</span><span>${esc(c[1])}</span></button>`).join('')}`) + `</div>`;
   }
   $('#app').innerHTML = html;
   const s = drStats();
@@ -860,7 +936,7 @@ function result(rn, filter) {
     const [stem, box] = split5(x.r.q);
     html += `<div class="q"><div class="hd"><span class="no">${x.n}.</span>${vd}<span class="src">${esc(x.r.sub)} · 문${x.r.no}</span></div>
       <div class="stem">${esc(stem.trim())}</div>${box ? `<div class="box">${esc(box.trim())}</div>` : ''}
-      ${x.r.ch.map(c => `<div class="ch ${okAns(x.r, c[0]) ? 'ok' : c[0] === x.my ? 'bad' : ''}"><span class="n">${esc(c[0])}</span><span>${esc(c[1])}</span></div>`).join('')}
+      ${x.r.ch.map(c => `<div class="ch ${okAns(x.r, c[0]) ? 'ok' : c[0] === x.my ? 'bad' : ''}"><span class="n">${esc(numTxt(c[0]))}</span><span>${esc(c[1])}</span></div>`).join('')}
       <div class="muted">정답 ${esc(x.r.a === '' ? '전원 정답 처리' : x.r.a)}${x.my != null ? ` · 고른 답 ${esc(x.my)}` : ''}</div>
       ${lawNote(x.r)}<details class="exp"${x.ok ? '' : ' open'}><summary>해설</summary><div>${fmtExp(x.r.e)}</div></details></div>`;
   });

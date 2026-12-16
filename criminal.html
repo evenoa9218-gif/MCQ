@@ -201,7 +201,7 @@ function reviewDocHtml(parts, opt) {
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; font-family: 'Apple SD Gothic Neo', 'AppleSDGothicNeo', 'Pretendard', 'Malgun Gothic', sans-serif;
   font-size: ${two ? '8.9pt' : '9.4pt'}; line-height: 1.5; letter-spacing: -0.15pt; color: #1d232b; background: #fff;
-  word-break: keep-all; overflow-wrap: anywhere; }
+  word-break: normal; overflow-wrap: anywhere; }
 .bar { position: sticky; top: 0; background: #20304a; color: #fff; padding: 10px 16px; font-size: 13px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; z-index: 2; }
 .bar button { background: #f0c060; color: #1d232b; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
 .wrap { max-width: 188mm; margin: 0 auto; padding: 12px 12px 30px; }
@@ -240,7 +240,8 @@ h2.sec + section.q { border-top: 0; }
 .ans { margin-top: 1.5pt; font-size: 0.93em; font-weight: 700; color: #20304a; }
 .exp { margin-top: 1pt; font-size: 0.9em; line-height: 1.45; color: #3d4651; }
 .exp p { margin: 0 0 1pt; }
-@media print { .bar { display: none; } .wrap { max-width: none; padding: 0; } }`;
+@media print { .bar { display: none; } .wrap { max-width: none; padding: 0; } }
+*, *::before, *::after { word-break: normal !important; text-wrap-style: auto !important; }   /* 줄 끝까지 채우기 — 앱 전체 규칙과 같음 */`;
   return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
     + '<title>' + escHtml(opt.file) + '</title>'
     + '<link rel="preconnect" href="https://cdn.jsdelivr.net"><link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">'
@@ -288,6 +289,15 @@ function toSafeId(id) { return id.replace(/[.#$\[\]]/g, '_'); }
 .rv-sel{flex:1;background:var(--sf2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;max-width:100%}
 </style>
 <!-- deploy:1779798651 -->
+<style id="line-fill">
+/* 줄 끝까지 채우기 — 앱 전체 규칙 (2026-12-17)
+   한글에 word-break: keep-all 을 주면 낱말을 통째로 다음 줄로 넘겨 오른쪽이 비고 줄이 일찍 꺾인다.
+   text-wrap: pretty / balance 도 마지막 줄을 늘리려고 앞줄을 일찍 꺾는다.
+   그래서 어느 요소든(바깥 /prefs.js·/auth.js·/lawgo.js·/feedback.js 가 붙이는 창 포함) 이런 설정이 다시 들어와도 먹지 않게 여기서 막는다.
+   일부러 글자 단위로 끊는 곳(break-all)만 그 규칙에 !important 를 달아 이 규칙보다 앞서게 둔다.
+   새 CSS 에 keep-all · text-wrap: pretty/balance 를 쓰지 말 것 — 써도 이 규칙에 막힌다. */
+*, *::before, *::after { word-break: normal !important; text-wrap-style: auto !important; }
+</style>
 </head>
 <body>
 <div id="root"><div class="loading">⚖ 불러오는 중...</div></div>
@@ -769,7 +779,7 @@ html,body{background:var(--bg);color:var(--tx);font-family:'Pretendard Variable'
   body .logout-btn{padding-left:6px;padding-right:6px;}
 }
 /* 안내문은 낱말 중간에서 꺾지 않는다('검토와 답안 표 / 기에'). 띄어쓰기에서만 줄을 바꾼다. */
-.card,.hub-notice,.done-card{word-break:keep-all;overflow-wrap:break-word;}
+.card,.hub-notice,.done-card{word-break:normal;overflow-wrap:break-word;}
 .cnt-badge{white-space:nowrap;}
 .retry-btn{white-space:nowrap;}
 .uid-badge{font-size:12px;color:var(--tx2);background:var(--sf2);border:1px solid var(--bd);border-radius:14px;padding:4px 12px;}
@@ -864,7 +874,7 @@ html.light .subject-tab.on{color:#fff;}
 .login-btn:hover{background:rgba(100,160,255,.5);border-color:rgba(180,220,255,.85);transform:translateY(-1px);box-shadow:0 0 18px rgba(100,160,255,.55),0 8px 24px rgba(60,120,255,.3);}
 .login-btn:active{transform:translateY(0);box-shadow:0 0 8px rgba(100,160,255,.3);}
 .login-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
-.login-hint{font-size:12px;color:rgba(230,240,255,.9);text-align:center;margin-top:10px;line-height:1.6;text-shadow:0 1px 5px rgba(0,0,0,.9);word-break:keep-all;}
+.login-hint{font-size:12px;color:rgba(230,240,255,.9);text-align:center;margin-top:10px;line-height:1.6;text-shadow:0 1px 5px rgba(0,0,0,.9);word-break:normal;}
 
 /* 허브 모듈 그리드 */
 .hub-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px;}
@@ -1017,7 +1027,7 @@ html.light .subject-tab.on{color:#fff;}
 .qcard-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
 .qcard-no{font-size:11px;color:var(--tx3);font-family:'IBM Plex Mono',monospace;}
 .qcard-topic{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--sf2);border:1px solid var(--bd2);color:var(--tx3);}
-.question{font-family:'Noto Serif KR',serif;font-size:16px;line-height:2.0;color:var(--tx);word-break:keep-all;}
+.question{font-family:'Noto Serif KR',serif;font-size:16px;line-height:2.0;color:var(--tx);word-break:normal;}
 .reveal{margin-top:18px;padding:14px 16px;border-radius:8px;animation:fi .2s ease;}
 .reveal.ok{background:var(--ok-bg);border:1px solid rgba(63,185,80,.3);}
 .reveal.er{background:var(--er-bg);border:1px solid rgba(248,81,73,.3);}
@@ -1025,7 +1035,7 @@ html.light .subject-tab.on{color:#fff;}
 .reveal.ok .rv-label{color:var(--ok);}
 .reveal.er .rv-label{color:var(--er);}
 .rv-verdict{font-size:12px;font-weight:600;opacity:.8;}
-.rv-exp{font-size:14.5px;line-height:1.75;color:var(--tx2);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);word-break:keep-all;}
+.rv-exp{font-size:14.5px;line-height:1.75;color:var(--tx2);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);word-break:normal;}
 .rv-toggle{font-size:12px;color:var(--blue);cursor:pointer;margin-top:5px;display:inline-block;text-decoration:underline;text-underline-offset:2px;}
 .mark-btn{display:inline-flex;align-items:center;gap:5px;margin-top:10px;padding:6px 12px;border-radius:20px;border:1px solid rgba(188,140,255,.4);background:transparent;color:var(--purple);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;}
 .mark-btn:hover,.mark-btn.marked{background:rgba(188,140,255,.15);border-color:var(--purple);}
@@ -1050,15 +1060,15 @@ html.light .subject-tab.on{color:#fff;}
   /* 머리(제목·과목 탭)는 문제를 푸는 동안 화면에 붙어 따라오지 않게 한다 — 폰에서 120px 남짓을 늘 차지했다. 위로 올리면 다시 보인다. */
   html.quizzing .hdr{position:static;}
   html.quizzing .timer-row{top:6px;}
-  html.quizzing .main{padding:10px 10px 80px;}
+  html.quizzing .main{padding:10px 5px 80px;}   /* 폰: 양옆 여백을 줄여 한 줄에 글자가 더 들어가게(2026-12-17) */
   body .back-btn{margin-bottom:8px;}
   body .prog-wrap{margin-bottom:10px;}
-  body .qcard{padding:11px 12px;margin-bottom:8px;border-radius:14px;}
+  body .qcard{padding:11px 9px;margin-bottom:8px;border-radius:12px;}
   body .qcard .question{font-size:14.5px;line-height:1.62;}
-  body .qcard .fact-box{padding:9px 11px;margin-bottom:8px;line-height:1.62;}
+  body .qcard .fact-box{padding:8px 8px;margin-bottom:8px;line-height:1.62;}
   body .bogi-item{margin-bottom:5px;}
   body .mc-row{gap:5px;margin-top:8px;}
-  body .mc-btn{padding:8px 10px 8px 9px;gap:7px;line-height:1.5;border-radius:10px;letter-spacing:-.15px;}
+  body .mc-btn{padding:8px 8px 8px 7px;gap:7px;line-height:1.5;border-radius:10px;letter-spacing:-.15px;}
   body .mc-line.has-mark .mc-btn{min-height:54px;}
   body .ch-mark{left:2px;top:28px;}
   body .ch-mark.inl{position:static;}
@@ -1071,7 +1081,7 @@ html.light .subject-tab.on{color:#fff;}
 .mc-btn{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid var(--bd);background:var(--sf2);color:var(--tx);font-size:14px;line-height:1.65;cursor:pointer;transition:all .15s cubic-bezier(.2,.8,.2,1);font-family:'Noto Sans KR',sans-serif;}
 .mc-btn:not(:disabled):hover{border-color:var(--blue);transform:translateY(-1px);}
 .mc-btn:disabled{cursor:default;}
-.mc-no{flex:0 0 auto;font-weight:700;color:var(--tx3);}
+.mc-no{flex:0 0 auto;font-weight:800;color:var(--tx);font-size:1.15em;}   /* 선지 번호 ①~⑤ — 옅은 회색이라 잘 안 보였다(2026-12-17) */
 .mc-tx{flex:1;min-width:0;}
 .mc-btn.sel{border-color:var(--blue);background:var(--sf);}
 .mc-btn.ans{border-color:var(--ok);background:var(--ok-bg);}
@@ -1088,7 +1098,7 @@ html.light .subject-tab.on{color:#fff;}
 .ch-exp.bare .ch-exp-tag{font-size:13px;}
 .ch-exp.o .ch-exp-tag{color:var(--ok);}
 .ch-exp.x .ch-exp-tag{color:var(--er);}
-.ch-exp-main{flex:1;min-width:0;word-break:keep-all;}
+.ch-exp-main{flex:1;min-width:0;word-break:normal;}
 .bogi-item{margin-bottom:8px;}
 .bogi-tx{white-space:pre-line;}
 .bogi-item .ch-exp{margin:6px 0 10px 0;border-top:1px solid var(--bd);border-radius:8px;}
@@ -1142,16 +1152,16 @@ html.light .subject-tab.on{color:#fff;}
 .arch-item:hover{background:var(--sf2);}
 .arch-item.exp{border-left-color:var(--gold);}
 .arch-item.mk-item{border-left-color:var(--purple);}
-.arch-q{font-size:13px;line-height:1.6;color:var(--tx);font-family:'Noto Serif KR',serif;word-break:keep-all;}
+.arch-q{font-size:13px;line-height:1.6;color:var(--tx);font-family:'Noto Serif KR',serif;word-break:normal;}
 .arch-ans{font-size:11px;color:var(--tx3);margin-top:5px;font-family:'IBM Plex Mono',monospace;}
 .arch-tag{font-size:10px;color:var(--tx3);background:var(--sf2);border:1px solid var(--bd2);border-radius:8px;padding:1px 6px;display:inline-block;margin-top:4px;margin-right:4px;}
 .arch-tag.mk{border-color:rgba(188,140,255,.3);color:var(--purple);background:rgba(188,140,255,.08);}
-.arch-exp{font-size:14px;color:var(--tx2);margin-top:7px;padding-top:7px;border-top:1px solid var(--bd2);line-height:1.65;display:none;word-break:keep-all;}
+.arch-exp{font-size:14px;color:var(--tx2);margin-top:7px;padding-top:7px;border-top:1px solid var(--bd2);line-height:1.65;display:none;word-break:normal;}
 /* 본문 글은 왼쪽 정렬 — 양쪽 맞춤은 줄마다 낱말 사이 너비가 달라져 읽기 어렵다.
    폰 너비에서는 글자 단위로 끊어, 띄어쓰기는 고르게 두면서 오른쪽 빈자리가 한 글자 안쪽이 되게 한다. */
 @media (max-width:560px){.question,.mc-tx,.ch-exp-main,.fact-box,.rv-exp,.arch-q,.arch-exp{word-break:normal;overflow-wrap:break-word;}}
 /* 해설은 양쪽 맞춤이라 폰에서 판례 번호·영문처럼 안 끊기는 덩이가 든 줄은 낱말 사이가 크게 벌어졌다(2026-12-10 점검) — 해설만 그런 덩이도 줄 끝에서 끊는다 */
-@media (max-width:560px){.rv-exp,.ch-exp-body,.arch-exp,.exp-fold{word-break:break-all;}}
+@media (max-width:560px){.rv-exp,.ch-exp-body,.arch-exp,.exp-fold{word-break:break-all !important;}}
 .arch-item.exp .arch-exp{display:block;}
 /* 해설 양쪽 맞춤(2026-12-09 의견함 #25·#27). 폰에서는 글자 단위로 줄을 바꾸므로(아래 max-width:560px) 낱말 사이가 크게 벌어지지 않는다 */
 .rv-exp,.ch-exp-body,.arch-exp,.exp-fold{text-align:justify;}
