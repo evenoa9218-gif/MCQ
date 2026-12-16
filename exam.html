@@ -130,10 +130,13 @@ table.units td.r { text-align: right; font-variant-numeric: tabular-nums; white-
 .res { font-weight: 800; margin: 8px 0 2px; }
 .res.o { color: var(--ok); } .res.x { color: var(--ng); }
 .expl { font-size: 14px; color: var(--sub); white-space: pre-wrap; text-align: justify; border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; }
-.expl .xl, details.exp .xl { margin-top: 7px; line-height: 1.6; }
-.expl .xc, details.exp .xc { margin-top: 3px; line-height: 1.6; }
+.expl .xl, details.exp .xl { margin-top: 12px; line-height: 1.7; }
+.expl .xl + .xl, details.exp .xl + .xl { border-top: 1px dotted var(--line); padding-top: 11px; }
+.expl .xl:first-child, details.exp .xl:first-child { margin-top: 2px; }
+.expl .xp, details.exp .xp { margin-top: 7px; }
+.expl .xc, details.exp .xc { margin-top: 6px; line-height: 1.7; }
 .expl .xs, details.exp .xs { font-size: 12px; color: var(--faint); line-height: 1.5; text-align: left; }
-.expl .xl, .expl .xc, .expl .xs, details.exp .xl, details.exp .xc, details.exp .xs { white-space: normal; word-break: normal; line-break: strict; }
+.expl .xl, .expl .xc, .expl .xs, .expl .xp, details.exp .xl, details.exp .xc, details.exp .xs, details.exp .xp { white-space: normal; word-break: normal; line-break: strict; }
 .xm { display: inline-block; font-size: 12px; font-weight: 800; padding: 0 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; white-space: nowrap; }
 .xm.o { color: var(--accent); background: rgba(42,95,152,.12); }
 .xm.x { color: var(--ng); background: rgba(192,53,43,.12); }
@@ -182,13 +185,28 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 해설 글 → 줄마다 나눠 보이기: 「▸ ① (O) …」 줄은 지문 표지를 색 칩으로, 〔…〕 꼬리표는 작은 딱지로, 출처 줄은 옅게
 const expTags = t => esc(t).replace(/〔([^〔〕]{1,24})〕/g, '<span class="xt">$1</span>');
+// 한 줄에 몰린 긴 해설을 문단으로 나눈다(판례 인용 끝·발췌 이음표·번호 머리·조문 항).
+function expParas(t) {
+  let s = String(t)
+    .replace(/(다\.?\s?\((?:대판|대결|대법원|헌재)[^()]*(?:\([^()]*\)[^()]*)?\)\.?)\s+(?=\S)/g, '$1\u0001')
+    .replace(/(다\.?)\s*(?:…|\.{3,4})\s+(?=\S)/g, '$1\u0001… ')
+    .replace(/\s+(?=(?:\d{1,2}\)|\(\d{1,2}\)|[▷▶■※☞]|\[[^\]\s][^\]]{1,18}\])\s)/g, '\u0001');
+  if (/제\d+조(?:의\d+)?\(/.test(s)) s = s
+    .replace(/(제\d+조(?:의\d+)?\([^()]{1,30}\)\s?)(?=①)/g, '$1\u0001')
+    .replace(/([.다])\s+(?=[②-⑳]\s?[가-힣])/g, '$1\u0001');
+  return s.split('\u0001').map(x => x.trim()).filter(Boolean);
+}
+function expBody(t) {
+  const ps = expParas(t);
+  return ps.map((x, i) => i ? `<div class="xp">${expTags(x)}</div>` : expTags(x)).join('');
+}
 function fmtExp(e) {
   return String(e == null ? '' : e).split('\n').map(l => {
     let m;
     if (/^▸ (출처|해설)\s*:/.test(l)) return `<div class="xs">${expTags(l.slice(2))}</div>`;
-    if ((m = l.match(/^▸ (\S{1,3}) \(([OX])\) ?(.*)$/))) return `<div class="xl"><b class="xm ${m[2] === 'O' ? 'o' : 'x'}">${esc(m[1])} ${m[2]}</b>${expTags(m[3])}</div>`;
-    if (l.startsWith('▸ ')) return `<div class="xl">${expTags(l.slice(2))}</div>`;
-    return l.trim() ? `<div class="xc">${expTags(l)}</div>` : '';
+    if ((m = l.match(/^▸ (\S{1,3}) \(([OX])\) ?(.*)$/))) return `<div class="xl"><b class="xm ${m[2] === 'O' ? 'o' : 'x'}">${esc(m[1])} ${m[2]}</b>${expBody(m[3])}</div>`;
+    if (l.startsWith('▸ ')) return `<div class="xl">${expBody(l.slice(2))}</div>`;
+    return l.trim() ? `<div class="xc">${expBody(l)}</div>` : '';
   }).join('');
 }
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
