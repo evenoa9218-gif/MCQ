@@ -184,7 +184,7 @@ const NUM = ['①','②','③','④','⑤'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 해설 글 → 줄마다 나눠 보이기: 「▸ ① (O) …」 줄은 지문 표지를 색 칩으로, 〔…〕 꼬리표는 작은 딱지로, 출처 줄은 옅게
-const expTags = t => esc(t).replace(/〔([^〔〕]{1,24})〕/g, '<span class="xt">$1</span>');
+const expTags = t => esc(t).replace(/〔([^〔〕]{1,24})〕/g, '<span class="xt">$1</span>').replace(/([가-힣.])\((?=대[판결]|헌재|대법원)/g, '$1<wbr>(');
 // 한 줄에 몰린 긴 해설을 문단으로 나눈다(판례 인용 끝·발췌 이음표·번호 머리·조문 항).
 function expParas(t) {
   let s = String(t)
