@@ -52,7 +52,7 @@ for area, C in A.items():
             if known:
                 k = min(known, key=lambda x: (abs(x - n), x))
                 if area != '민사' or rk not in ('모15-1', '모15-2', '모15-3', '모19-3', '모20-2'): return known[k]  # 이 회차들은 책에 상법 문항만 있어 이웃을 따르면 민소가 상법으로 잡힘 — 번호대로
-            return {'민사': '민법' if n <= 35 else ('민사소송법' if n <= 52 else '상법'), '형사': '형법' if n <= 20 else '형사소송법', '공법': '헌법' if n <= 20 else '행정법'}[area]
+            return {'민사': '민법' if n <= 35 else ('민사소송법' if n <= (53 if rk in ('모15-1', '모15-2') else 52) else '상법'), '형사': '형법' if n <= 20 else '형사소송법', '공법': '헌법' if n <= 20 else '행정법'}[area]
         st = collections.Counter(); miss = []
         for n in nos:
             if (rk, n) in have:
