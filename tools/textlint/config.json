@@ -1,5 +1,6 @@
 {"jobs":[
  {"files":["data/*5지*.json"],"skip":["^data/br_"],"col":3,"rules":["punct","cite","dict","join","header"]},
+ {"files":["data/*5지*.json"],"skip":["^data/br_"],"rules":["punct"]},
  {"files":["data/*.json"],"skip":["5지","^data/br_","lawrev","offline","search","rounds"],"rules":["punct","cite","dict","join"]},
  {"files":["tools/rounds/exp/*/*.json"],"rules":["tone","punct","cite"]}
 ]}
