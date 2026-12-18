@@ -186,9 +186,9 @@ html[data-track].light{--purple:#7a6e93}
 html[data-track]:not(.light):not(.exam){--purple:#b7abcf}
 html[data-track] .mark-btn{border-color:var(--bd);color:var(--tx2);background:var(--sf)}
 html[data-track] .mark-btn:hover,html[data-track] .mark-btn.marked{background:var(--accent-chip);border-color:var(--accent);color:var(--accent-ink)}
-html[data-track] .pill.blue{border-color:var(--bd);color:var(--accent-ink)}
-html[data-track] .pill.red{border-color:var(--bd);color:var(--er)}
-html[data-track] .pill.purple{border-color:var(--bd);color:var(--purple)}
+html[data-track] .pill.blue:not(.act){border-color:var(--bd);color:var(--accent-ink)}
+html[data-track] .pill.red:not(.act){border-color:var(--bd);color:var(--er)}
+html[data-track] .pill.purple:not(.act){border-color:var(--bd);color:var(--purple)}
 html[data-track] .edit-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
 html[data-track] .edited-badge{background:var(--accent-chip);border-color:var(--accent-soft);color:var(--accent-ink)}
 html[data-track] .fb-item-type{background:var(--accent-chip);color:var(--accent-ink)}
