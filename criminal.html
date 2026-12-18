@@ -441,6 +441,10 @@ function parseExamSource(raw){
 //        형법총론 365건을 대조해 보니 서로 어긋나는 건 없었다. 그래서
 //        맵을 먼저 쓰고, 맵에 없으면 문장에서 뽑은 값을 쓴다(합집합).
 const EXAM_TAG_RE = /\s*\[(변|모)\s*(\d+)\]\s*$/;
+// 〔개정 전 문항〕 — 법이 바뀌어 지금 법으로는 정답이 하나로 정해지지 않는 문항. 풀고 해설은 보되 점수·진도·오답에는 넣지 않는다
+// 〔종전 규정 채점〕 — 개정법 부칙(경과규정) 때문에 지금도 종전 규정으로 정오를 가리는 문항
+const PRE_RE = /^[\s★]*〔개정 전 문항〕/;
+const OLDLAW_RE = /^[\s★]*〔종전 규정 채점/;
 function normalizeItem(item, examMap){
   let text = item.question || '';
   let star = item.star;
@@ -449,7 +453,7 @@ function normalizeItem(item, examMap){
   const m = text.match(EXAM_TAG_RE);
   if(m){ inline = m[1] + m[2]; text = text.replace(EXAM_TAG_RE, ''); }
   const raw = (examMap && examMap[String(item.id)]) || inline;
-  return { ...item, question: text.trim(), star, examSource: parseExamSource(raw) };
+  return { ...item, question: text.trim(), star, examSource: parseExamSource(raw), pre: PRE_RE.test(item.question || '') };
 }
 
 
@@ -575,7 +579,7 @@ for (const [base, n, sub, keys] of MC5_PAIRS) {
     label: par.label + " · 5지선다", subtitle: sub, count: n,
     topics: par.topics.concat(MC5_EXTRA[base] || []).filter(t => keys.includes(t.key)), getData: () => MC5_DATA[id] || [] });
   MODULE_BUILDERS[id] = rows => (MC5_DATA[id] = rows.map(([qid,q,a,e,t,ch,src]) =>
-    ({id:qid, question:q, answer:a, explanation:e, topic:t, star:false, choices:ch, examSource:src})));
+    ({id:qid, question:q, answer:a, explanation:e, topic:t, star:false, choices:ch, examSource:src, pre: PRE_RE.test(String(q || ''))})));
 }
 const baseOf  = id => MODULE_REGISTRY.find(m => m.id === id)?.parent || id;
 const solveGet = base => { try { return localStorage.getItem('solve_' + base) === 'mc' ? 'mc' : 'ox'; } catch { return 'ox'; } };
@@ -2045,7 +2049,8 @@ function App() {
     const correct = cur.choices ? mcOK(cur, choice) : choice === cur.answer;
     setUserAns(choice); setAnswered(correct ? "ok" : "er"); setShowExp(!!cur.choices);   // 5지선다는 정오를 바로 편다
     // 틀린 문항이 암기장의 어느 줄인지 알면 그 줄을 「모름」으로 보낸다(bridge.js)
-    if (!correct && window.Bridge) window.Bridge.miss(cur.brMod || activeModule, cur, choice);
+    if (!correct && window.Bridge && !cur.pre) window.Bridge.miss(cur.brMod || activeModule, cur, choice);
+    if (cur.pre) return;   // 개정 전 문항 — 정답·해설만 보이고 점수·진도·오답에는 넣지 않는다
     if (order && order.noSave) { if (correct) setSessCor(p=>p+1); else setSessErr(p=>p+1); return; }
     logDay(cur.id, correct);
     const r = cfgRound;
@@ -3067,10 +3072,13 @@ function App() {
                         // 개정 확인 · 판례 변경 — 채점한 뒤에만 보인다
                         const lv = lawrevOn ? lawrevOf(cur.brMod || activeModule, String(cur.id)) : null;
                         const pc = /〔판례 변경/.test(String(cur.explanation || ''));
-                        const od = !pc && /출제\s?당시/.test(String(cur.explanation || ''));   // 책 해설이 스스로 「출제 당시에는 …」이라고 적은 문항
-                        if (!lv && !pc && !od) return null;
+                        const pre = !!cur.pre, ol = !pre && OLDLAW_RE.test(String(cur.question || ''));   // 개정 전 문항 · 종전 규정 채점(부칙)
+                        const od = !pc && !pre && !ol && /출제\s?당시/.test(String(cur.explanation || ''));   // 책 해설이 스스로 「출제 당시에는 …」이라고 적은 문항
+                        if (!lv && !pc && !od && !pre && !ol) return null;
                         return (
                           <div className="lawrev">
+                            {pre && <div className="lawrev-h"><b>〔개정 전 문항〕</b> 법이 바뀌어 지금 법으로는 정답이 하나로 정해지지 않는 문항입니다. 점수·진도·오답에 넣지 않았습니다. 위 정답은 원래 정답이고, 왜 그런지는 해설 첫 줄에 있습니다.</div>}
+                            {ol && <div className="lawrev-h"><b>〔종전 규정 채점〕</b> 개정법 부칙의 경과규정에 따라 지금도 종전 규정으로 정오를 가리는 문항입니다. 그 기준으로 채점했고, 근거는 해설 첫 줄에 있습니다.</div>}
                             {pc && <div className="lawrev-h"><b>〔판례 변경〕</b> 출제 뒤 판례가 바뀐 지문이 들어 있습니다. 정답은 출제 당시 기준이고, 지금 판례로 본 결론은 해설의 해당 지문에 적혀 있습니다.</div>}
                             {od && <div className="lawrev-h"><b>〔출제 당시 기준〕</b> 해설에 출제 당시와 지금의 결론이 다르다는 설명이 있습니다. 정답은 출제 당시 기준이니 해설의 해당 부분을 확인하세요.</div>}
                             {lv && <>
