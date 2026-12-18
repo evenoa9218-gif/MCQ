@@ -163,3 +163,57 @@ html[data-track] .arch-filter.act,html[data-track] .arch-filter.purple.act{backg
 html[data-track] .art:hover{border-color:var(--accent);color:var(--accent-ink)}
 html[data-track] .arch-chm{border-left-color:var(--accent);background:var(--accent-tint)}
 html[data-track] .arch-chm-h{color:var(--accent-ink)}
+
+/* ── 한 바퀴 점검(2026-12-19): 혼자 튀던 것들 ─────────────────
+   ① 글꼴: 제목은 명조, 숫자는 고정폭 글꼴이 섞여 있었다 → 암기장처럼 Pretendard 하나로, 숫자는 자리 맞춤 숫자로. */
+html[data-track]:not(.exam) body{font-family:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+html[data-track] .hdr-title,html[data-track] .hdr-sub,html[data-track] .module-name,html[data-track] .done-title,
+html[data-track] .question,html[data-track] .arch-q{font-family:inherit;letter-spacing:-.01em}
+html[data-track] .hdr-title{font-size:20px;font-weight:800}
+html[data-track] .module-name{font-weight:800}
+html[data-track] .question{font-size:16.5px;line-height:1.85}
+html[data-track] .module-stats,html[data-track] .cnt-badge,html[data-track] .seg-now b,html[data-track] .tc-cnt,html[data-track] .tc-prog-pct,
+html[data-track] .srs-chip b,html[data-track] .prog-label,html[data-track] .prog-num,html[data-track] .ps strong,html[data-track] .qcard-no,
+html[data-track] .ds-n,html[data-track] .arch-ans,html[data-track] .admin-stat b,html[data-track] .resume-info b,html[data-track] .art-cnt,
+html[data-track] .fb-admin-no{font-family:inherit;font-variant-numeric:tabular-nums}
+html[data-track] [style*="IBM Plex Mono"],html[data-track] [style*="Noto Serif KR"],html[data-track] [style*="Noto Sans KR"]{font-family:inherit!important}
+
+/* ② 소제목: 11px 대문자·자간 넓힌 회색 → 암기장 소제목처럼 또렷하게 */
+html[data-track] .card-title{font-size:13px;letter-spacing:0;text-transform:none;color:var(--tx2);font-weight:700}
+
+/* ③ 보라·하늘·형광 빛: 「헷갈림」 보라와 밝은 하늘색 테두리가 과목 색과 따로 놀았다 → 차분한 한 톤으로 */
+html[data-track].light{--purple:#7a6e93}
+html[data-track]:not(.light):not(.exam){--purple:#b7abcf}
+html[data-track] .mark-btn{border-color:var(--bd);color:var(--tx2);background:var(--sf)}
+html[data-track] .mark-btn:hover,html[data-track] .mark-btn.marked{background:var(--accent-chip);border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .pill.blue{border-color:var(--bd);color:var(--accent-ink)}
+html[data-track] .pill.blue.act{background:var(--accent-tint);border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .pill.red{border-color:var(--bd);color:var(--er)}
+html[data-track] .pill.red.act{background:var(--er-bg);border-color:var(--er);color:var(--er)}
+html[data-track] .pill.purple{border-color:var(--bd);color:var(--purple)}
+html[data-track] .pill.purple.act{background:var(--accent-chip);border-color:var(--purple);color:var(--purple)}
+html[data-track] .edit-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .edited-badge{background:var(--accent-chip);border-color:var(--accent-soft);color:var(--accent-ink)}
+html[data-track] .fb-item-type{background:var(--accent-chip);color:var(--accent-ink)}
+html[data-track] .wrong-badge{background:var(--er-bg);border-color:transparent}
+html[data-track] .fb-float-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .module-card.civ-proc .soon-badge{background:var(--accent-chip);border-color:var(--bd);color:var(--accent-ink)}
+/* JSX 에 박힌 색(React 는 rgba 를 「r, g, b」 꼴로 적는다) */
+html[data-track] [style*="82, 167, 254"]{background:var(--accent-chip)!important;color:var(--accent-ink)!important;border-radius:6px!important}
+html[data-track] .module-stat[style*="188, 140, 255"]{border-color:var(--bd2)!important}
+
+/* ④ 모서리: 2·4·6·7·8px 가 섞여 있었다 → 작은 단추 10px, 칸 11px */
+html[data-track] .act-btn{border-radius:10px;background:var(--sf);border-color:var(--bd)}
+html[data-track] .act-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .ds{border-radius:11px;background:var(--accent-tint);border-color:var(--bd2)}
+html[data-track] .resume-cont,html[data-track] .admin-search button{border-radius:10px}
+html[data-track] .rv-sel{border-radius:10px;background:var(--sf)}
+html[data-track] .reveal{border-radius:12px}
+html[data-track] .srs-chip{border-color:var(--bd)}
+html[data-track] .srs-chip:hover{border-color:var(--accent);color:var(--accent-ink)}
+
+/* ⑤ 회차별 풀기: 경고 시계와 OX 표시 색을 덜 튀게 */
+html[data-track].exam .timer.warn{background:#f3e2bf;color:#5a4626}
+html[data-track].exam .timer.over{background:#b3564e;color:#fff}
+html[data-track].exam .xm.o{background:var(--accent-tint)}
+html[data-track].exam .xm.x{background:var(--ngbg)}
