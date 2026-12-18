@@ -187,11 +187,8 @@ html[data-track]:not(.light):not(.exam){--purple:#b7abcf}
 html[data-track] .mark-btn{border-color:var(--bd);color:var(--tx2);background:var(--sf)}
 html[data-track] .mark-btn:hover,html[data-track] .mark-btn.marked{background:var(--accent-chip);border-color:var(--accent);color:var(--accent-ink)}
 html[data-track] .pill.blue{border-color:var(--bd);color:var(--accent-ink)}
-html[data-track] .pill.blue.act{background:var(--accent-tint);border-color:var(--accent);color:var(--accent-ink)}
 html[data-track] .pill.red{border-color:var(--bd);color:var(--er)}
-html[data-track] .pill.red.act{background:var(--er-bg);border-color:var(--er);color:var(--er)}
 html[data-track] .pill.purple{border-color:var(--bd);color:var(--purple)}
-html[data-track] .pill.purple.act{background:var(--accent-chip);border-color:var(--purple);color:var(--purple)}
 html[data-track] .edit-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
 html[data-track] .edited-badge{background:var(--accent-chip);border-color:var(--accent-soft);color:var(--accent-ink)}
 html[data-track] .fb-item-type{background:var(--accent-chip);color:var(--accent-ink)}
@@ -204,7 +201,8 @@ html[data-track] .module-stat[style*="188, 140, 255"]{border-color:var(--bd2)!im
 
 /* ④ 모서리: 2·4·6·7·8px 가 섞여 있었다 → 작은 단추 10px, 칸 11px */
 html[data-track] .act-btn{border-radius:10px;background:var(--sf);border-color:var(--bd)}
-html[data-track] .act-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .act-btn:not(.pri):hover{border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .act-btn[style*="248, 81, 73"]{border-color:rgba(179,86,78,.45)!important}
 html[data-track] .ds{border-radius:11px;background:var(--accent-tint);border-color:var(--bd2)}
 html[data-track] .resume-cont,html[data-track] .admin-search button{border-radius:10px}
 html[data-track] .rv-sel{border-radius:10px;background:var(--sf)}
