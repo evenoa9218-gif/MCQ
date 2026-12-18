@@ -14,8 +14,8 @@
 <title>선택형 대비 — 민법 & 민소법 선택형 기출</title>
 <!-- 로그인(아이디·비밀번호) — 다른 스크립트보다 먼저. 옛 Firebase 로 가는 요청도 이것이 계정 서버로 돌린다 -->
 <script src="/auth.js?v=4"></script>
-<script src="/prefs.js?v=4"></script>
-<script src="/lawgo.js?v=3"></script>
+<script src="/prefs.js?v=5"></script>
+<script src="/lawgo.js?v=4"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script>
@@ -2908,8 +2908,13 @@ html.light .subject-tab.on{color:#fff;}
     padding-top:0;padding-bottom:0;}
   .subject-tabs{padding:4px;}
   .theme-toggle{width:40px;height:40px;}
-  .logout-btn{min-height:36px;padding:8px 10px;}
+  /* 아래 기본 규칙(.logout-btn·.tab-back·.mark-btn·.arch-filter)이 이 블록보다 뒤에 있어 그냥 쓰면 진다 — body 를 붙여 이긴다 */
+  body .logout-btn{min-height:36px;}
   .tab{min-height:44px;display:inline-flex;align-items:center;}
+  /* 탭 줄 「‹ 뒤로」(30px)·「헷갈리는 문제로 표시」(28px)·오답 아카이브 거르기(24px)도 손끝 크기로 (2026-12-18 점검) */
+  body .tab-back{height:38px;}
+  body .mark-btn{min-height:38px;}
+  body .arch-filter{min-height:36px;}
   /* 버튼을 키운 만큼 상단 줄이 좁은 화면에서 넘친다 — 줄바꿈을 허용한다 */
   .hdr-user{flex-wrap:wrap;justify-content:flex-end;row-gap:6px;}
 }
@@ -7266,8 +7271,8 @@ function App() {
   }, order.set ? "허브 점수판으로" : "암기장으로"), /*#__PURE__*/React.createElement("button", {
     className: "act-btn pri",
     onClick: () => {
-      setScreen("hub");
       exitQuiz();
+      setScreen("hub");
     }
   }, "모듈 선택")))), screen === "archive" && /*#__PURE__*/React.createElement("div", {
     className: "su"
