@@ -141,3 +141,25 @@ html[data-track].exam .xm.o{background:var(--accent-tint)}
 
 /* 고른 과목 카드: 모듈 색 대신 과목 색으로 테 두르기 */
 html[data-track] .module-card.active[style*="border"]{border-color:var(--accent)!important;background:var(--accent-tint)!important}
+
+/* ── 오답 아카이브: 빨강·보라·금색 대신 과목 색 한 벌로 ─────────
+   오답 = 과목 색 옅은 바탕, 헷갈림 = 흰 바탕에 과목 색 테, 전체 = 과목 색 채움.
+   「전체」 단추는 JSX 가 금색을 인라인으로 박아 두어(style="border-color: var(--gold)…") 속성 선택자로 덮는다. */
+html[data-track] .retry-btn{background:var(--accent-soft);border:1px solid transparent;color:var(--accent-ink);border-radius:10px;min-height:40px}
+html[data-track] .retry-btn:hover{background:var(--accent-head)}
+html[data-track] .retry-btn.mk{background:var(--sf);border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .retry-btn.mk:hover{background:var(--accent-tint)}
+html[data-track] .retry-btn[style*="var(--gold)"]{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-on)!important}
+html[data-track] .retry-btn[style*="var(--gold)"]:hover{filter:brightness(.96)}
+html[data-track] .retry-btn:disabled{opacity:.45}
+html[data-track] .arch-item{border-color:var(--bd);border-left:3px solid var(--accent);border-radius:11px}
+html[data-track] .arch-item.mk-item{border-left-style:dashed}
+html[data-track] .arch-item.exp{border-left-color:var(--accent-ink)}
+html[data-track] .arch-item:hover{background:var(--accent-tint)}
+html[data-track] .arch-tag{background:var(--accent-tint);border-color:var(--bd2)}
+html[data-track] .arch-tag.mk{background:var(--accent-chip);border-color:var(--accent-soft);color:var(--accent-ink)}
+html[data-track] .arch-filter{border-radius:99px}
+html[data-track] .arch-filter.act,html[data-track] .arch-filter.purple.act{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink)}
+html[data-track] .art:hover{border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .arch-chm{border-left-color:var(--accent);background:var(--accent-tint)}
+html[data-track] .arch-chm-h{color:var(--accent-ink)}
