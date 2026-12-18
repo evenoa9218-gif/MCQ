@@ -11,11 +11,11 @@
 html[data-track]{--accent:#d9a3b0;--accent-ink:#96566a;--accent-soft:#f3dfe4;--accent-tint:#fbf7f8;--accent-chip:#f7f0f2;--accent-head:#f4dde4;--accent-headink:#8a4a60;--accent-pick:#f8e8ed;--accent-on:#fff}
 html[data-track="형사법"]{--accent:#9dbcd4;--accent-ink:#4f7593;--accent-soft:#dfeaf3;--accent-tint:#f5f9fc;--accent-chip:#eef4f9;--accent-head:#dfebf4;--accent-headink:#456a8d;--accent-pick:#eaf2f8}
 html[data-track="공법"]{--accent:#8aa89c;--accent-ink:#556d63;--accent-soft:#e3ebe6;--accent-tint:#f4f7f5;--accent-chip:#eef2ef;--accent-head:#e2ece6;--accent-headink:#48624f;--accent-pick:#ecf3ef}
-html[data-track="선택법"]{--accent:#e4ddcf;--accent-ink:#6f685b;--accent-soft:#f1ede5;--accent-tint:#fcfbf8;--accent-chip:#f6f3ed;--accent-head:#f0ebe2;--accent-headink:#5f584c;--accent-pick:#f5f1e9;--accent-on:#4f493f}
+html[data-track="선택법"]{--accent:#efe9e1;--accent-ink:#6e6a63;--accent-soft:#f6f3ee;--accent-tint:#fdfcfa;--accent-chip:#f8f6f2;--accent-head:#f4f0ea;--accent-headink:#5e5a54;--accent-pick:#f7f4ef;--accent-on:#55514b}
 html[data-track].dark,html[data-track]:not(.light):not(.exam){--accent:#c58b98;--accent-ink:#e3a9b8;--accent-soft:#3a2b31;--accent-tint:#1e1a1c;--accent-chip:#312329;--accent-head:#3d2b33;--accent-headink:#e7b3c0;--accent-pick:#37262d}
 html[data-track="형사법"].dark,html[data-track="형사법"]:not(.light):not(.exam){--accent:#7ea6c4;--accent-ink:#9dc3e0;--accent-soft:#26333e;--accent-tint:#181c20;--accent-chip:#232e38;--accent-head:#293743;--accent-headink:#a8cae4;--accent-pick:#26323d}
 html[data-track="공법"].dark,html[data-track="공법"]:not(.light):not(.exam){--accent:#7fa08f;--accent-ink:#9dc0ac;--accent-soft:#26322b;--accent-tint:#181c19;--accent-chip:#232e27;--accent-head:#293630;--accent-headink:#a6c8b3;--accent-pick:#263129}
-html[data-track="선택법"].dark,html[data-track="선택법"]:not(.light):not(.exam){--accent:#d8d1c2;--accent-ink:#e3ddd0;--accent-soft:#34312b;--accent-tint:#1d1c1a;--accent-chip:#2e2c27;--accent-head:#37342e;--accent-headink:#e6dfd1;--accent-pick:#33302a;--accent-on:#2a2723}
+html[data-track="선택법"].dark,html[data-track="선택법"]:not(.light):not(.exam){--accent:#e8e2d8;--accent-ink:#ece7df;--accent-soft:#34322e;--accent-tint:#1d1c1b;--accent-chip:#2e2d2a;--accent-head:#373530;--accent-headink:#efeae2;--accent-pick:#33312d;--accent-on:#2a2825}
 
 /* ── 과목 화면(index·criminal·public-law): 앱 변수를 암기장 값으로 ─────── */
 /* 밝은 화면 */
@@ -138,3 +138,6 @@ html[data-track].exam .card,html[data-track].exam .setbtn,html[data-track].exam 
 html[data-track].exam.dark .card,html[data-track].exam.dark .setbtn,html[data-track].exam.dark .rcell,html[data-track].exam.dark .q{box-shadow:none}
 html[data-track].exam .xm.o{background:var(--accent-tint)}
 @media (max-width:480px){html[data-track].exam .wrap > .q{border-radius:0;box-shadow:none}}
+
+/* 고른 과목 카드: 모듈 색 대신 과목 색으로 테 두르기 */
+html[data-track] .module-card.active[style*="border"]{border-color:var(--accent)!important;background:var(--accent-tint)!important}
