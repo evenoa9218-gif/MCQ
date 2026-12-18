@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="exam" data-track="민사법">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>선택형 회차별 풀기 — 5지 · OX · 실전 모드</title>
-<meta name="theme-color" content="#20304a">
+<meta name="theme-color" content="#f7f7f9">
 <link rel="icon" href="icon-256.png" type="image/png">
 <link rel="manifest" href="/MCQ/manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -252,6 +252,9 @@ let area = (() => { const a = new URLSearchParams(location.search).get('area'); 
 // 과목 화면의 「오늘의 복습」·「틀린 기출」에서 바로 들어온 경우(?go=review|wrong) — 처음 한 번만 그 묶음을 연다
 let goOnce = (() => { const g = new URLSearchParams(location.search).get('go'); return g === 'review' || g === 'wrong' ? g : null; })();
 if (!AREAS[area]) area = '민사';
+// 과목 색(암기장과 같은 색) — skin.css 가 html[data-track] 로 고른다
+const paintTrack = () => { document.documentElement.dataset.track = AREAS[area].label; };
+paintTrack();
 const POOL = {};     // 영역 → { rounds: { 회차키: [문항] }, byKey: { 'mod|id': 문항 } }
 let run = null;      // { area, key, name, ids:['mod|id'], ans:{번호:선지}, start, end, done, fin }
 let tick = null;
@@ -500,6 +503,7 @@ function roundHit(k, q) {
   });
 }
 async function home() {
+  paintTrack();
   stopTick(); onBackFn = null; document.onkeydown = null; window.scrollTo(0, 0);
   // 떠 있던 확인 창(「제출할까요?」「결과를 볼까요?」)도 닫는다 — 전에는 그 창을 띄운 채 폰 뒤로를 누르면 회차 고르기 화면 위에 창이 남아,
   // 거기서 「제출」을 누르면 이미 나온 시험이 채점되고 뒤로 칸 없는 결과 화면이 떴다(2026-12-18)
@@ -616,7 +620,7 @@ async function home() {
 }
 async function resume(saved) {
   try { await loadArea(saved.area); } catch { return toast('문항을 불러오지 못했습니다.'); }
-  run = saved; area = saved.area; pushLayer();
+  run = saved; area = saved.area; paintTrack(); pushLayer();
   if (run.end <= Date.now()) { toast('시간이 끝나 저절로 제출했습니다.'); finish(); } else exam();
 }
 const itemsOf = rn => rn.ids.map(k => POOL[rn.area].byKey[k]).filter(Boolean);
@@ -812,7 +816,7 @@ function startDrill(k, sub, qs) {
 }
 async function drResume(saved) {
   try { await loadArea(saved.area); } catch { return toast('문항을 불러오지 못했습니다.'); }
-  dr = saved; area = saved.area; dr.sent = dr.sent || {};
+  dr = saved; area = saved.area; paintTrack(); dr.sent = dr.sent || {};
   dr.ids = dr.ids.filter(k => drGet(k));                       // 그 사이 자료가 바뀌어 없어진 것은 뺀다
   if (!dr.ids.length) { ls.del(LS_DR(dr.mode)); return toast('풀던 문항을 찾지 못했습니다.'); }
   dr.pos = Math.min(dr.pos || 0, dr.ids.length - 1);
@@ -1029,5 +1033,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && ru
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('/MCQ/sw.js').catch(() => {});
 </script>
 <script src="/feedback.js?v=4" defer data-app="MCQ"></script>
+<link rel="stylesheet" href="skin.css?v=1">
 </body>
 </html>
