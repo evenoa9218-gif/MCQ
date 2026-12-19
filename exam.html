@@ -50,7 +50,7 @@ h1 { font-size: 22px; margin: 22px 0 4px; letter-spacing: -0.5px; }
 .setbtn.resume { border: 2px solid var(--accent); }
 /* 회차 고르기 — 연도별로 한 줄에 세 칸, 맨 위 검색칸(2026-12-17) */
 .rsearch { position: relative; margin: 14px 0 4px; }
-.rsearch input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 15px; padding: 0 36px 0 12px; }
+.rsearch input { width: 100%; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; padding: 0 36px 0 12px; }   /* 16px — 아이폰은 그보다 작은 입력칸을 누르면 화면을 확대한다 */
 .rsearch input:focus { outline: none; border-color: var(--accent); }
 .rsearch button { position: absolute; right: 4px; top: 5px; width: 32px; height: 32px; border: 0; background: none; color: var(--faint); font-size: 18px; }
 .yr { font-size: 12.5px; font-weight: 800; color: var(--sub); margin: 12px 0 5px; }
@@ -475,7 +475,18 @@ function pushLayer() { try { history.pushState({ ex: ++depth }, ''); } catch {} 
 function popLayer() { if (depth > 0) { try { history.back(); return; } catch {} } onBack(); }
 let onBackFn = null;
 function onBack() { const f = onBackFn; if (f) f(); }
-window.addEventListener('popstate', () => { if (depth > 0) depth--; onBack(); });
+/* 확인 창·범위 고르기 창도 기록 한 칸(2026-12-19 점검) — 전에는 창이 뜬 채 폰 뒤로를 누르면 창만 닫히지 않고 회차별 풀기에서 나가 버렸다.
+   창을 앱 단추(취소·확인·바탕)로 닫으면 history.back() 으로 그 칸을 지우고, 고른 일(fn)은 칸이 지워진 뒤에 한다. */
+let modalLayer = false, modalAfter = null;
+function openModal(html) { $('#modal').innerHTML = html; if (!modalLayer) { modalLayer = true; try { history.pushState({ exm: 1 }, ''); } catch {} } }
+function closeModal(after) {
+  $('#modal').innerHTML = '';
+  if (modalLayer) { modalAfter = after || null; try { history.back(); return; } catch {} modalLayer = false; modalAfter = null; }
+  if (after) after();
+}
+window.addEventListener('popstate', () => {
+  if (modalLayer) { modalLayer = false; $('#modal').innerHTML = ''; const f = modalAfter; modalAfter = null; if (f) f(); return; }
+  if (depth > 0) depth--; onBack(); });
 
 /* ── 화면: 회차 고르기 ── */
 const fmt = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -507,7 +518,7 @@ async function home() {
   stopTick(); onBackFn = null; document.onkeydown = null; window.scrollTo(0, 0);
   // 떠 있던 확인 창(「제출할까요?」「결과를 볼까요?」)도 닫는다 — 전에는 그 창을 띄운 채 폰 뒤로를 누르면 회차 고르기 화면 위에 창이 남아,
   // 거기서 「제출」을 누르면 이미 나온 시험이 채점되고 뒤로 칸 없는 결과 화면이 떴다(2026-12-18)
-  $('#sheet').innerHTML = ''; $('#omr').innerHTML = ''; $('#modal').innerHTML = '';
+  $('#sheet').innerHTML = ''; $('#omr').innerHTML = ''; $('#modal').innerHTML = ''; modalLayer = false; modalAfter = null;
   const A = AREAS[area], M = mode;
   $('#hdr').innerHTML = `<a href="${A.back}">‹ 선택형</a><span class="ttl">회차별 풀기</span>`;
   // 「‹ 선택형」 — 그 선택형 화면에서 들어왔으면 새로 열지 않고 뒤로 간다. 전에는 링크로 앞으로 가서, 거기서 폰 뒤로를 누르면 이 화면이 다시 떴다(2026-12-18).
@@ -801,11 +812,11 @@ function pickScope(k, qs) {      // 범위 고르기 — 회차 전체 또는 �
   const rows = [['', '전체', qs]].concat(subs.length > 1 ? subs.map(s => [s, s, qs.filter(q => q.sub === s)]) : []).filter(x => (mode === 'ox' ? oxKeys(x[2]).length : x[2].length) > 0);
   if (!rows.length) return toast('이 회차에는 O/X로 바꿀 수 있는 지문이 없습니다.');
   if (rows.length === 1) return startDrill(k, '', qs);
-  $('#modal').innerHTML = `<div class="modal"><div class="bx pick"><p><b>${esc(roundLabel(k))}</b><br><span class="muted">범위를 고르세요${mode === 'ox' ? ' — 고른 범위 안에서 지문을 섞습니다' : ''}</span></p>
+  openModal(`<div class="modal"><div class="bx pick"><p><b>${esc(roundLabel(k))}</b><br><span class="muted">범위를 고르세요${mode === 'ox' ? ' — 고른 범위 안에서 지문을 섞습니다' : ''}</span></p>
     ${rows.map((x, i) => `<button class="setbtn" data-i="${i}"><span class="tx"><b>${esc(x[1])}</b></span><span class="last">${cnt(x[2])}</span></button>`).join('')}
-    <div class="row" style="margin-top:10px"><button class="btn sec" id="mn">취소</button></div></div></div>`;
-  $('#modal .modal').onclick = e => { if (e.target.id === 'mn' || e.target.classList.contains('modal')) return void ($('#modal').innerHTML = '');
-    const b = e.target.closest('[data-i]'); if (b) { $('#modal').innerHTML = ''; const x = rows[+b.dataset.i]; startDrill(k, x[0], x[2]); } };
+    <div class="row" style="margin-top:10px"><button class="btn sec" id="mn">취소</button></div></div></div>`);
+  $('#modal .modal').onclick = e => { if (e.target.id === 'mn' || e.target.classList.contains('modal')) return void closeModal();
+    const b = e.target.closest('[data-i]'); if (b) { const x = rows[+b.dataset.i]; closeModal(() => startDrill(k, x[0], x[2])); } };
 }
 function startDrill(k, sub, qs) {
   const go = () => {
@@ -1019,20 +1030,21 @@ function result(rn, filter) {
 
 /* ── 작은 창 ── */
 function confirmBox(msg, yes, fn) {
-  $('#modal').innerHTML = `<div class="modal"><div class="bx"><p>${esc(msg)}</p><div class="row"><button class="btn sec" id="mn">취소</button><button class="btn pri" id="my">${esc(yes)}</button></div></div></div>`;
-  $('#mn').onclick = () => $('#modal').innerHTML = '';
-  $('#my').onclick = () => { $('#modal').innerHTML = ''; fn(); };
+  openModal(`<div class="modal"><div class="bx"><p>${esc(msg)}</p><div class="row"><button class="btn sec" id="mn">취소</button><button class="btn pri" id="my">${esc(yes)}</button></div></div></div>`);
+  $('#mn').onclick = () => closeModal();
+  $('#my').onclick = () => closeModal(fn);
+  $('#modal .modal').onclick = e => { if (e.target === e.currentTarget) closeModal(); };
 }
 function toast(msg) {
   $('#modal').innerHTML = `<div class="modal"><div class="bx"><p>${esc(msg)}</p><div class="row"><button class="btn pri" id="mo">확인</button></div></div></div>`;
-  $('#mo').onclick = () => $('#modal').innerHTML = '';
+  $('#mo').onclick = () => closeModal();   // 확인 창 위에 덮였으면 그 창의 칸도 지운다
 }
 
 home();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && run && !run.done && tick) timer(); if (document.hidden && dr && !dr.done) drFlush(); });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('/MCQ/sw.js').catch(() => {});
 </script>
-<script src="/feedback.js?v=4" defer data-app="MCQ"></script>
+<script src="/feedback.js?v=5" defer data-app="MCQ"></script>
 <link rel="stylesheet" href="skin.css?v=3">
 </body>
 </html>
