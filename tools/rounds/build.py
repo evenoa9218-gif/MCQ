@@ -3,7 +3,8 @@
 같은 회차·문번이 책 모듈(유니온·기출 원본·26년 모의)에 있으면 그 문항(글·정답·해설)을 그대로 쓰고,
 없으면 원본 문제지 글과 공식 정답으로 세운다(해설은 비워 둠 — tools/rounds/exp/ 의 AI 해설이 있으면 붙임).
   python3 tools/rounds/build.py     → data/rounds/{민사,형사,공법}.json · data/rounds/index.json · tools/rounds/report.txt
-행: [id, 문제(제문§보기), 정답, 해설, 과목, 선지, 기록 모듈, 원 파일, 회차, 문번, 새 문항이면 1]"""
+행: [id, 문제(제문§보기), 정답, 해설, 과목, 선지, 기록 모듈, 원 파일, 회차, 문번, 새 문항이면 1]
+민사의 가족법 문항(family.json)은 과목을 「가족법」으로 두고, 단원을 붙여 data/가족법5지.json 도 만든다."""
 import json, re, os, glob, collections
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); HERE = os.path.dirname(os.path.abspath(__file__))
 A = {'민사': dict(full=70, files=[('민법총칙5지','민법총칙5지','민법총칙'),('물권법5지','물권법5지','물권법'),('채권총론5지','채권총론5지','채권총론'),('채권각론5지','채권각론5지','채권각론'),('민사소송법5지','민사소송법5지','민사소송법'),('상법전체5지','상법전체','상법'),('민사모의26','민사모의26',None)],
@@ -68,6 +69,20 @@ for area, C in A.items():
             out.append([i, clean(q['stem']) + ('§' + box if box else ''), a, e, band(n), ch, C['mod'], '', rk, n, 1]); st['새' if i not in exp else '새+해설'] += 1
         tot = sum(st.values()); index[area][rk] = [tot, st['새'] + st['새+해설'], st['새']]
         report.append(f"{area} {rk}: {tot}/{C['full']}문 (책 {st['책']} · 새로 {st['새']+st['새+해설']}, 그 가운데 해설 없음 {st['새']})" + (f" · 정답표 없음/못 넣음 {miss[:8]}{'…' if len(miss)>8 else ''} {len(miss)}문" if miss else ''))
+    if area == '민사':  # 가족법 — 책 모듈이 없어 「민법」으로 잡히던 가족법 문항을 과목 「가족법」으로(tools/rounds/family.json: id → 단원)
+        fam = json.load(open(os.path.join(HERE, 'family.json')))
+        for r in out:
+            if r[0] in fam: r[4] = '가족법'
+        TOP = ['가족법총설', '약혼·혼인·이혼', '부모와자녀', '친권·후견·부양', '상속', '유언·유류분']
+        def tag(rk):
+            m = re.match(r'^변(\d+)$', rk)
+            if m: return f'{int(m[1]) + 11}변시'
+            m = re.match(r'^모(\d\d)-(\d)$', rk); return f"{m[1]}.{['06', '08', '10'][int(m[2]) - 1]}모"
+        f5 = [[r[0], r[1], r[2], r[3], fam[r[0]], r[5], tag(r[8])] for r in out if r[0] in fam]
+        f5.sort(key=lambda r: (TOP.index(r[4]), r[6][-2:] == '변시', r[6]))
+        json.dump(f5, open(os.path.join(ROOT, 'data', '가족법5지.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+        miss = sorted(set(fam) - {r[0] for r in out})
+        report.append(f'== 가족법5지: {len(f5)}문항' + (f' · family.json 에 있으나 회차 자료에 없는 id {miss}' if miss else ''))
     json.dump(out, open(os.path.join(ROOT, 'data', 'rounds', area + '.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     report.append(f'== {area}: {len(out)}문항, 새 문항 {sum(1 for r in out if len(r) > 10)}')
 json.dump(index, open(os.path.join(ROOT, 'data', 'rounds', 'index.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
