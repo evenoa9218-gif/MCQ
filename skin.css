@@ -172,6 +172,8 @@ html[data-track] .question,html[data-track] .arch-q{font-family:inherit;letter-s
 html[data-track] .hdr-title{font-size:20px;font-weight:800}
 html[data-track] .module-name{font-weight:800}
 html[data-track] .question{font-size:16.5px;line-height:1.85}
+/* 폰 폭: 사실관계 상자(15px) 밑 지문이 혼자 커 보였다 → 사실관계와 같은 15px 로 한 단계 내림(2026-12-21, SOL). 글자 크기 설정(zoom)은 그대로 따른다 */
+@media (max-width:760px){html[data-track] .question{font-size:15px;line-height:1.8}}
 html[data-track] .module-stats,html[data-track] .cnt-badge,html[data-track] .seg-now b,html[data-track] .tc-cnt,html[data-track] .tc-prog-pct,
 html[data-track] .srs-chip b,html[data-track] .prog-label,html[data-track] .prog-num,html[data-track] .ps strong,html[data-track] .qcard-no,
 html[data-track] .ds-n,html[data-track] .arch-ans,html[data-track] .admin-stat b,html[data-track] .resume-info b,html[data-track] .art-cnt,
