@@ -166,7 +166,7 @@ html[data-track] .arch-chm-h{color:var(--accent-ink)}
 
 /* ── 한 바퀴 점검(2026-12-19): 혼자 튀던 것들 ─────────────────
    ① 글꼴: 제목은 명조, 숫자는 고정폭 글꼴이 섞여 있었다 → 암기장처럼 Pretendard 하나로, 숫자는 자리 맞춤 숫자로. */
-html[data-track]:not(.exam) body{font-family:-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif}
+html[data-track]:not(.exam) body{font-family:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif}
 html[data-track] .hdr-title,html[data-track] .hdr-sub,html[data-track] .module-name,html[data-track] .done-title,
 html[data-track] .question,html[data-track] .arch-q{font-family:inherit;letter-spacing:-.01em}
 html[data-track] .hdr-title{font-size:20px;font-weight:800}
