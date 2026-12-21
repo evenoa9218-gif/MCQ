@@ -22,7 +22,7 @@ html[data-track="선택법"].dark,html[data-track="선택법"]:not(.light):not(.
 html[data-track].light{
   --bg:#f7f7f9;--sf:#ffffff;--sf2:var(--accent-tint);--bd:rgba(45,48,56,.1);--bd2:rgba(45,48,56,.08);
   --gold:var(--accent-ink);--gold2:var(--accent-headink);--gf:var(--accent);
-  --tx:#2f333a;--tx2:#4b525c;--tx3:#6b7580;--muted:#767c85;
+  --tx:#2f333a;--tx2:#4b525c;--tx3:#67717b;--muted:#6b7078;
   --blue:var(--accent-ink);--purple:#8a6fae;
   --ok:#4e7a5e;--er:#b3564e;--ok-bg:#edf5ef;--er-bg:#f7efee;
   --sh:0 1px 2px rgba(45,48,56,.04);--sh-up:0 6px 18px rgba(45,48,56,.09);
@@ -46,13 +46,13 @@ html[data-track] .hdr-title{color:var(--tx)}
 html[data-track] .hdr-sub{color:var(--accent-ink)}
 html[data-track] .uid-badge{color:var(--tx2);background:var(--sf);border-color:var(--bd)}
 html[data-track] .logout-btn{color:var(--tx3)}
-html[data-track] .logout-btn:hover{color:var(--er)}
+@media (hover:hover){html[data-track] .logout-btn:hover{color:var(--er)}}
 html[data-track] .subject-tabs{background:var(--accent-tint);border-color:var(--bd)}
 html[data-track] .subject-tab{color:var(--tx3)}
-html[data-track] .subject-tab:hover{background:var(--accent-chip);color:var(--tx)}
+@media (hover:hover){html[data-track] .subject-tab:hover{background:var(--accent-chip);color:var(--tx)}}
 html[data-track] .subject-tab.on{background:var(--accent);color:var(--accent-on);box-shadow:none}
 html[data-track] .hub-link{color:var(--tx2);border-color:var(--bd);background:var(--sf)}
-html[data-track] .hub-link:hover{background:var(--accent-chip);border-color:var(--accent);color:var(--tx)}
+@media (hover:hover){html[data-track] .hub-link:hover{background:var(--accent-chip);border-color:var(--accent);color:var(--tx)}}
 html[data-track] .theme-toggle{background:var(--sf);border-color:var(--bd)}
 html[data-track] .tabs{background:var(--sf);border-bottom-color:var(--bd)}
 html[data-track] .tab.act{color:var(--accent-ink)}
@@ -61,7 +61,7 @@ html[data-track] .tab-back{background:var(--sf)}
 /* 카드 — 둥근 모서리·옅은 그림자(암기장 카드: 12~13px, 선 rgba(45,48,56,.1)) */
 html[data-track] .card{border-radius:14px;border-color:var(--bd);box-shadow:var(--sh)}
 html[data-track] .module-card{background:var(--sf);border:1px solid var(--bd);border-radius:13px;box-shadow:var(--sh);transition:box-shadow .16s ease,transform .16s ease,border-color .16s ease}
-html[data-track] .module-card.active:hover{transform:translateY(-2px);box-shadow:var(--sh-up)}
+@media (hover:hover){html[data-track] .module-card.active:hover{transform:translateY(-2px);box-shadow:var(--sh-up)}}
 html[data-track] .module-card.civ-proc{background:var(--accent-tint);border:1px solid var(--bd)}
 html[data-track] .module-icon{color:var(--accent-ink)}
 html[data-track] .module-stat{background:var(--sf);border-color:var(--bd2)}
@@ -73,16 +73,16 @@ html[data-track] .qcard{border-radius:14px;border-color:var(--bd);box-shadow:var
 html[data-track] .done-card,html[data-track] .admin-user-card,html[data-track] .fb-admin-item{border-radius:13px;box-shadow:var(--sh)}
 html[data-track] .hub-notice{background:var(--accent-tint);border-color:var(--bd)}
 html[data-track] .exam-link{border-radius:13px;box-shadow:var(--sh)}
-html[data-track] .exam-link:hover{border-color:var(--accent)}
+@media (hover:hover){html[data-track] .exam-link:hover{border-color:var(--accent)}}
 html[data-track] .exam-link-w{color:var(--accent-ink)}
 html[data-track] .srs-card,html[data-track] .srs-hub{border-color:var(--accent)}
 
 /* 고르기 단추·칸 */
 html[data-track] .pill{background:var(--sf);border-color:var(--bd)}
-html[data-track] .pill:hover{border-color:var(--accent);color:var(--accent-ink)}
+@media (hover:hover){html[data-track] .pill:hover{border-color:var(--accent);color:var(--accent-ink)}}
 html[data-track] .pill.act{background:var(--accent);border-color:var(--accent);color:var(--accent-on)}
 html[data-track] .tc{background:var(--sf);border-color:var(--bd);border-radius:11px}
-html[data-track] .tc:hover{border-color:var(--accent)}
+@media (hover:hover){html[data-track] .tc:hover{border-color:var(--accent)}}
 html[data-track] .tc.act{border:2px solid var(--accent);background:var(--accent-tint)}
 html[data-track] .tc.done-tc{border-color:var(--accent)!important;background:var(--accent-pick)!important}
 html[data-track] .tc-prog-bar-bg{background:var(--accent-soft)}
@@ -99,7 +99,7 @@ html[data-track] .pill.star.act{background:var(--accent);color:var(--accent-on)}
 
 /* 주 단추 — 암기장 「오늘 복습」 단추처럼 과목 색 바탕·흰 글자 */
 html[data-track] .start-btn,html[data-track] .next-btn,html[data-track] .fb-submit{background:var(--accent);color:var(--accent-on)}
-html[data-track] .start-btn:hover,html[data-track] .next-btn:hover,html[data-track] .fb-submit:hover{background:var(--accent-ink);box-shadow:none}
+@media (hover:hover){html[data-track] .start-btn:hover,html[data-track] .next-btn:hover,html[data-track] .fb-submit:hover{background:var(--accent-ink);box-shadow:none}}
 @media (max-width:560px){html[data-track] .next-btn{box-shadow:0 4px 14px rgba(45,48,56,.14)}}
 
 /* 진도 막대 */
@@ -146,27 +146,27 @@ html[data-track] .module-card.active[style*="border"]{border-color:var(--accent)
    오답 = 과목 색 옅은 바탕, 헷갈림 = 흰 바탕에 과목 색 테, 전체 = 과목 색 채움.
    「전체」 단추는 JSX 가 금색을 인라인으로 박아 두어(style="border-color: var(--gold)…") 속성 선택자로 덮는다. */
 html[data-track] .retry-btn{background:var(--accent-soft);border:1px solid transparent;color:var(--accent-ink);border-radius:10px;min-height:40px}
-html[data-track] .retry-btn:hover{background:var(--accent-head)}
+@media (hover:hover){html[data-track] .retry-btn:hover{background:var(--accent-head)}}
 html[data-track] .retry-btn.mk{background:var(--sf);border-color:var(--accent);color:var(--accent-ink)}
-html[data-track] .retry-btn.mk:hover{background:var(--accent-tint)}
+@media (hover:hover){html[data-track] .retry-btn.mk:hover{background:var(--accent-tint)}}
 html[data-track] .retry-btn[style*="var(--gold)"]{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-on)!important}
-html[data-track] .retry-btn[style*="var(--gold)"]:hover{filter:brightness(.96)}
+@media (hover:hover){html[data-track] .retry-btn[style*="var(--gold)"]:hover{filter:brightness(.96)}}
 html[data-track] .retry-btn:disabled{opacity:.45}
 html[data-track] .arch-item{border-color:var(--bd);border-left:3px solid var(--accent);border-radius:11px}
 html[data-track] .arch-item.mk-item{border-left-style:dashed}
 html[data-track] .arch-item.exp{border-left-color:var(--accent-ink)}
-html[data-track] .arch-item:hover{background:var(--accent-tint)}
+@media (hover:hover){html[data-track] .arch-item:hover{background:var(--accent-tint)}}
 html[data-track] .arch-tag{background:var(--accent-tint);border-color:var(--bd2)}
 html[data-track] .arch-tag.mk{background:var(--accent-chip);border-color:var(--accent-soft);color:var(--accent-ink)}
 html[data-track] .arch-filter{border-radius:99px}
 html[data-track] .arch-filter.act,html[data-track] .arch-filter.purple.act{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink)}
-html[data-track] .art:hover{border-color:var(--accent);color:var(--accent-ink)}
+@media (hover:hover){html[data-track] .art:hover{border-color:var(--accent);color:var(--accent-ink)}}
 html[data-track] .arch-chm{border-left-color:var(--accent);background:var(--accent-tint)}
 html[data-track] .arch-chm-h{color:var(--accent-ink)}
 
 /* ── 한 바퀴 점검(2026-12-19): 혼자 튀던 것들 ─────────────────
    ① 글꼴: 제목은 명조, 숫자는 고정폭 글꼴이 섞여 있었다 → 암기장처럼 Pretendard 하나로, 숫자는 자리 맞춤 숫자로. */
-html[data-track]:not(.exam) body{font-family:'Pretendard Variable','Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
+html[data-track]:not(.exam) body{font-family:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif}
 html[data-track] .hdr-title,html[data-track] .hdr-sub,html[data-track] .module-name,html[data-track] .done-title,
 html[data-track] .question,html[data-track] .arch-q{font-family:inherit;letter-spacing:-.01em}
 html[data-track] .hdr-title{font-size:20px;font-weight:800}
@@ -185,15 +185,15 @@ html[data-track] .card-title{font-size:13px;letter-spacing:0;text-transform:none
 html[data-track].light{--purple:#7a6e93}
 html[data-track]:not(.light):not(.exam){--purple:#b7abcf}
 html[data-track] .mark-btn{border-color:var(--bd);color:var(--tx2);background:var(--sf)}
-html[data-track] .mark-btn:hover,html[data-track] .mark-btn.marked{background:var(--accent-chip);border-color:var(--accent);color:var(--accent-ink)}
+html[data-track] .mark-btn.marked{background:var(--accent-chip);border-color:var(--accent);color:var(--accent-ink)}@media (hover:hover){html[data-track] .mark-btn:hover{background:var(--accent-chip);border-color:var(--accent);color:var(--accent-ink)}}
 html[data-track] .pill.blue:not(.act){border-color:var(--bd);color:var(--accent-ink)}
 html[data-track] .pill.red:not(.act){border-color:var(--bd);color:var(--er)}
 html[data-track] .pill.purple:not(.act){border-color:var(--bd);color:var(--purple)}
-html[data-track] .edit-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+@media (hover:hover){html[data-track] .edit-btn:hover{border-color:var(--accent);color:var(--accent-ink)}}
 html[data-track] .edited-badge{background:var(--accent-chip);border-color:var(--accent-soft);color:var(--accent-ink)}
 html[data-track] .fb-item-type{background:var(--accent-chip);color:var(--accent-ink)}
 html[data-track] .wrong-badge{background:var(--er-bg);border-color:transparent}
-html[data-track] .fb-float-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+@media (hover:hover){html[data-track] .fb-float-btn:hover{border-color:var(--accent);color:var(--accent-ink)}}
 html[data-track] .module-card.civ-proc .soon-badge{background:var(--accent-chip);border-color:var(--bd);color:var(--accent-ink)}
 /* JSX 에 박힌 색(React 는 rgba 를 「r, g, b」 꼴로 적는다) */
 html[data-track] [style*="82, 167, 254"]{background:var(--accent-chip)!important;color:var(--accent-ink)!important;border-radius:6px!important}
@@ -201,17 +201,23 @@ html[data-track] .module-stat[style*="188, 140, 255"]{border-color:var(--bd2)!im
 
 /* ④ 모서리: 2·4·6·7·8px 가 섞여 있었다 → 작은 단추 10px, 칸 11px */
 html[data-track] .act-btn{border-radius:10px;background:var(--sf);border-color:var(--bd)}
-html[data-track] .act-btn:not(.pri):hover{border-color:var(--accent);color:var(--accent-ink)}
+@media (hover:hover){html[data-track] .act-btn:not(.pri):hover{border-color:var(--accent);color:var(--accent-ink)}}
 html[data-track] .act-btn[style*="248, 81, 73"]{border-color:rgba(179,86,78,.45)!important}
 html[data-track] .ds{border-radius:11px;background:var(--accent-tint);border-color:var(--bd2)}
 html[data-track] .resume-cont,html[data-track] .admin-search button{border-radius:10px}
 html[data-track] .rv-sel{border-radius:10px;background:var(--sf)}
 html[data-track] .reveal{border-radius:12px}
 html[data-track] .srs-chip{border-color:var(--bd)}
-html[data-track] .srs-chip:hover{border-color:var(--accent);color:var(--accent-ink)}
+@media (hover:hover){html[data-track] .srs-chip:hover{border-color:var(--accent);color:var(--accent-ink)}}
 
 /* ⑤ 회차별 풀기: 경고 시계와 OX 표시 색을 덜 튀게 */
 html[data-track].exam .timer.warn{background:#f3e2bf;color:#5a4626}
 html[data-track].exam .timer.over{background:#b3564e;color:#fff}
 html[data-track].exam .xm.o{background:var(--accent-tint)}
 html[data-track].exam .xm.x{background:var(--ngbg)}
+
+/* 기기 「대비 증가」면 흐린 글자를 본문 쪽으로 — 애플 화면 기준 리뷰(2026-12-20) */
+@media (prefers-contrast:more){
+  html[data-track].light{--tx2:#3a4049;--tx3:#4b525c;--muted:#4b525c}
+  html[data-track]:not(.light):not(.exam){--tx2:#d5dae1;--tx3:#c3cad3;--muted:#c3cad3}
+}
