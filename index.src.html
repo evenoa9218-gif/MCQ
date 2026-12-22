@@ -2719,7 +2719,9 @@ function App() {
         const dl = (await gr(K_DAYS(userId, mod.id), null)) || S.days || {};
         due = srsPlan(dl, weak, dayKey()).due.length;
       } catch {}
-      return [mod.id, { due, wc: allWrong.size, mc: allMarked.size, answered, oldAns,
+      const oldWc = oldSet ? [...allWrong].filter(id => oldSet.has(String(id))).length : 0;
+      const oldMc = oldSet ? [...allMarked].filter(id => oldSet.has(String(id))).length : 0;
+      return [mod.id, { due, wc: allWrong.size, mc: allMarked.size, answered, oldAns, oldWc, oldMc,
                         pct: total ? Math.round(answered/total*100) : 0 }];
     }));
     // 책에 없는 새 기출 문항(회차별 풀기에서만 풀 수 있는 것) — 기록 모듈 기출민사·기출형사·기출공법. 과목 카드가 없어
@@ -3489,6 +3491,12 @@ function App() {
     const nd = Object.keys(P.next).sort()[0] || null;
     return { items, old: P.old, nextDay: nd, nextN: nd ? P.next[nd] : 0 };
   }, [activeModule, screen, inQuiz, dayLog, wrongMap, markedMap, chMarkMap, dataReady]);
+  // 첫 화면 「오늘의 복습」 수는 자료 없이 기록 id 로만 센다 — 자료에 없는 id 까지 들어갈 수 있다. 과목을 열어 실제로 풀 묶음을 센 뒤 그 수로 맞춘다(2026-12-22)
+  useEffect(() => {
+    if (!srs) return;
+    const n = srs.items.length;
+    setHubStats(h => h[activeModule] && h[activeModule].due !== n ? { ...h, [activeModule]: { ...h[activeModule], due: n } } : h);
+  }, [srs, activeModule]);
   // ── 허브 대시보드에 보낼 요약 ── 과목을 열 때마다 회독별 푼 수·맞힌 수와 단원별 푼 수·맞힌 수를 적어 둔다.
   //    단원을 가르려면 문항 데이터가 있어야 하는데 그것은 이 화면에만 있다. 허브는 이 요약만 읽는다.
   //    기기(mcq_sum_<아이디>)와 서버(stats/<과목>/sum)에 같이 둔다 — 진도·오답 기록은 건드리지 않는다.
@@ -3532,12 +3540,14 @@ function App() {
   const curBook  = () => { const bs = booksOf(activeModule); return (bs && bs.find(b => b.key === cfgBook)) || null; };
   const getAll   = () => { let a = getMod()?.getData() || []; if (cfgNoOld) a = a.filter(q => !q.old); const b = curBook(); return b ? a.filter(b.test) : a; };
   const setOf    = (arr, n) => arr.slice(n * 100, n * 100 + 100);
-  const wCnt     = r => (wrongMap[r]||new Set()).size;
-  const mCnt     = r => (markedMap[r]||new Set()).size;
-  const wmCnt    = r => { const s = new Set([...(wrongMap[r]||new Set()), ...(markedMap[r]||new Set())]); return (curBook() || cfgNoOld) ? getAll().filter(q => s.has(q.id)).length : s.size; };
-  const awCnt    = r => (awWrongMap[r]||new Set()).size;
-  const amCnt    = r => (awMarkMap[r]||new Set()).size;
-  const awTotal  = r => { const w=awWrongMap[r]||new Set(), m=awMarkMap[r]||new Set(); return new Set([...w,...m]).size; };
+  const inAll    = s => { let n = 0; for (const q of getAll()) if (s.has(q.id)) n++; return n; };   // 지금 범위(책·구판 빼고)에서 풀 수 있는 것만 — 여는 묶음과 같은 수(2026-12-22)
+  const inData   = s => { let n = 0; for (const q of (getMod()?.getData() || [])) if (s.has(q.id)) n++; return n; };   // 아카이브 묶음은 책 구별 없이 자료 전체에서 연다
+  const wCnt     = r => inAll(wrongMap[r]||new Set());
+  const mCnt     = r => inAll(markedMap[r]||new Set());
+  const wmCnt    = r => inAll(new Set([...(wrongMap[r]||new Set()), ...(markedMap[r]||new Set())]));
+  const awCnt    = r => inData(awWrongMap[r]||new Set());
+  const amCnt    = r => inData(awMarkMap[r]||new Set());
+  const awTotal  = r => inData(new Set([...(awWrongMap[r]||new Set()), ...(awMarkMap[r]||new Set())]));
   const tCnt     = k => getAll().filter(q=> k==="15V" ? String(q.id).startsWith("15V") : q.topic===k).length;
   const tWrong   = (r,k) => getAll().filter(q=>(k==="15V" ? String(q.id).startsWith("15V") : q.topic===k)&&(wrongMap[r]||new Set()).has(q.id)).length;
   const tProg    = (r,k) => { const all=getAll().filter(q=> k==="15V" ? String(q.id).startsWith("15V") : q.topic===k); const ans=(progMap[r]?.answered||new Set()); const done=all.filter(q=>ans.has(q.id)).length; return {done, total:all.length, pct:all.length?Math.round(done/all.length*100):0}; };
@@ -3577,7 +3587,7 @@ function App() {
     && !!savedSession.noold===!!cfgNoOld
     && (savedSession.qidx||0) > 0
     && (savedSession.queueIds||[]).length > (savedSession.qidx||0);
-  const startCnt = cfgMode==="set100" ? Math.min(100, Math.max(0, TOTAL - cfgSet*100)) : cfgMode==="all" ? TOTAL : cfgMode==="rnd100" ? 100 : cfgMode==="topic" ? getAll().filter(q=>cfgTopics.some(t => t === "15V" ? String(q.id).startsWith("15V") : q.topic === t)).length : cfgMode==="star" ? getAll().filter(q=>q.star).length : cfgMode==="wrong+marked" ? wmCnt(cfgRound) : 0;
+  const startCnt = cfgMode==="set100" ? Math.min(100, Math.max(0, TOTAL - cfgSet*100)) : cfgMode==="all" ? TOTAL : cfgMode==="rnd100" ? Math.min(100, TOTAL) : cfgMode==="topic" ? getAll().filter(q=>cfgTopics.some(t => t === "15V" ? String(q.id).startsWith("15V") : q.topic === t)).length : cfgMode==="star" ? getAll().filter(q=>q.star).length : cfgMode==="wrong+marked" ? wmCnt(cfgRound) : 0;
   const cur      = applyEdit(queue[qidx]);
   const curMark  = cur && (markedMap[cfgRound]||new Set()).has(cur.id);
   // 의견함(오른쪽 아래)으로 보낼 때 지금 보던 문항을 같이 실어 보낸다 —
@@ -3984,8 +3994,9 @@ function App() {
                   const mod = MODULE_REGISTRY.find(m => m.id === openIdOf(card.id)) || card;
                   const isActive = mod.status==="active";
                   const hs = hubStats[mod.id] || {};
-                  const wc = hs.wc || 0;
-                  const mc = hs.mc || 0;
+                  const noOldW = noOldOn(mod.id);   // 「구판 빼고」를 켠 과목은 오답·헷갈림 수에서도 구판 지문을 뺀다
+                  const wc = Math.max(0, (hs.wc || 0) - (noOldW ? hs.oldWc || 0 : 0));
+                  const mc = Math.max(0, (hs.mc || 0) - (noOldW ? hs.oldMc || 0 : 0));
                   // 「구판 빼고」를 켠 과목은 문항 수·푼 수에서 구판 지문을 뺀다 — 설정 화면의 수와 같게
                   const noOldC = noOldOn(mod.id);
                   const nShow = liveCount(mod, noOldC);
@@ -4021,7 +4032,7 @@ function App() {
                             {mc>0&&<span className="module-stat" style={{color:"var(--purple)",borderColor:"rgba(188,140,255,.2)"}}>헷갈림 {mc}</span>}
                           </>
                         ) : (
-                          <span className="module-stat">{mod.count||"?"} 문제</span>
+                          <span className="module-stat">{nShow||"?"} 문제</span>
                         )}
                       </div>
                       {isActive && (
@@ -4448,7 +4459,7 @@ function App() {
                   <div className="start-row">
                     <button className="start-btn" disabled={!canStart || (!hasResume && cfgMode!=="rnd100" && startCnt===0)}
                       onClick={()=>launchQuiz(cfgRound, cfgMode, cfgMode==="set100" ? [String(cfgSet)] : cfgTopics)}>
-                      {canStart ? (hasResume ? `▶ 이어풀기 (${(savedSession.queueIds||[]).length-(savedSession.qidx||0)}문제 남음)` : `▶ 시작 (${cfgMode==="rnd100"?100:startCnt}문제)`) : (activeModule==="회차모아" ? "회차를 선택하세요" : "주제를 선택하세요")}
+                      {canStart ? (hasResume ? `▶ 이어풀기 (${(savedSession.queueIds||[]).length-(savedSession.qidx||0)}문제 남음)` : `▶ 시작 (${startCnt}문제)`) : (activeModule==="회차모아" ? "회차를 선택하세요" : "주제를 선택하세요")}
                     </button>
                     {hasResume && (
                       <button className="start-btn" style={{background:'var(--sf2)',color:'var(--tx2)',border:'1px solid var(--bd)',fontWeight:400}}
