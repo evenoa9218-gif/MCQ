@@ -1001,6 +1001,29 @@ MODULE_LOADERS["회차모아"] = () =>
     return (회차모아_DATA = out);
   });
 
+/* 「구판 빼고」를 켜면 화면 곳곳의 문항 수도 실제로 풀리는 묶음대로 센다(2026-12-22).
+   전에는 구판 카드만 뺀 수(민소 919)를 보이고, 「푸는 방식」 OX 단추·모듈 카드는 등록 수(1058)를 그대로 보였다.
+   - noOldOn: 그 과목에 「구판 빼고」를 켰는지(기기에 과목마다 기억 — 설정 화면과 같은 열쇠)
+   - oldIdsOf: 그 과목의 구판 지문 id. 자료를 아직 안 받았어도 셀 수 있게 목록에서 바로 만든다(회차모아는 다섯 과목 목록에서)
+   - liveCount: 받은 자료가 있으면 자료에서, 없으면 등록 수에서 구판 수를 빼서 센다 */
+const noOldOn = id => { try { return localStorage.getItem("mcq_noold_" + (id || "")) === "1"; } catch { return false; } };
+const oldIdsOf = id => {
+  if (GUPAN_IDS[id]) return GUPAN_IDS[id];
+  if (id === "회차모아") {
+    const s = new Set();
+    for (const m of SESS_MODS) for (const g of (GUPAN_IDS[m] || [])) if (sessionOf(m, g)) s.add(SESS_SHORT[m] + "·" + g);
+    return s;
+  }
+  return null;
+};
+const liveCount = (m, noOld) => {
+  if (!m) return 0;
+  const d = m.getData ? (m.getData() || []) : [];
+  if (d.length) return noOld ? d.filter(q => !q.old).length : d.length;
+  const o = noOld ? oldIdsOf(m.id) : null;
+  return (m.count || 0) - (o ? o.size : 0);
+};
+
 let 채권총론_DATA = [];
 MODULE_BUILDERS["채권총론"] = rows => (채권총론_DATA = rows.map(([id,q,a,e,t])=>normalizeStar({id,question:q,answer:a,explanation:e,topic:t,star:STAR_IDS.has(String(id)),old:isGupan("채권총론",id)})));
 
@@ -2684,6 +2707,9 @@ function App() {
       if (isFinMod(mod.id)) ansIds = ansIds.filter(id => String(id).includes('.') === (FIN_MODE === 'ox'));
       if (mod.id === "상법")     ansIds = ansIds.filter(id => !isFinId(id));
       const answered = ansIds.length;
+      // 구판 지문을 푼 수 — 「구판 빼고」를 켠 과목은 카드에서 이만큼 빼고 보인다(켜고 끄는 것은 그릴 때 읽는다)
+      const oldSet = oldIdsOf(mod.id);
+      const oldAns = oldSet ? ansIds.filter(id => oldSet.has(String(id))).length : 0;
       const total = mod.count||0;
       // 오늘의 복습 수(간격 반복) — 이 기기 날짜 기록이 있으면 그것(방금 푼 것까지), 없으면 서버 것
       let due = 0;
@@ -2693,7 +2719,7 @@ function App() {
         const dl = (await gr(K_DAYS(userId, mod.id), null)) || S.days || {};
         due = srsPlan(dl, weak, dayKey()).due.length;
       } catch {}
-      return [mod.id, { due, wc: allWrong.size, mc: allMarked.size, answered,
+      return [mod.id, { due, wc: allWrong.size, mc: allMarked.size, answered, oldAns,
                         pct: total ? Math.round(answered/total*100) : 0 }];
     }));
     // 책에 없는 새 기출 문항(회차별 풀기에서만 풀 수 있는 것) — 기록 모듈 기출민사·기출형사·기출공법. 과목 카드가 없어
@@ -3469,7 +3495,9 @@ function App() {
   useEffect(() => {
     if (!uid || !activeModule || screen !== "quiz" || inQuiz || sumFor !== activeModule) return;
     const m = MODULE_REGISTRY.find(x => x.id === activeModule);
-    const all = m && m.getData ? (m.getData() || []) : [];
+    const all0 = m && m.getData ? (m.getData() || []) : [];
+    // 「구판 빼고」를 켠 과목은 허브 대시보드에도 구판 지문을 뺀 수로 보낸다(화면의 수와 같게)
+    const all = noOldOn(activeModule) ? all0.filter(q => !q.old) : all0;
     if (!all.length) return;
     const fin = typeof isFinMod === 'function' && isFinMod(activeModule);
     const tl = {}; (m.topics || []).forEach(t => { if (t && t.key != null) tl[t.key] = t.label || t.key; });
@@ -3493,7 +3521,7 @@ function App() {
     const key = fin ? activeModule + '|' + FIN_MODE : activeModule;
     try { const k = 'mcq_sum_' + uid, o = JSON.parse(localStorage.getItem(k) || '{}') || {}; o[key] = sum; localStorage.setItem(k, JSON.stringify(o)); } catch {}
     if (!fin) { try { fb.update(`users/${toSafeId(uid)}/stats/${activeModule}`, { sum }); } catch {} }
-  }, [uid, activeModule, screen, inQuiz, sumFor, dataReady, progMap]);
+  }, [uid, activeModule, screen, inQuiz, sumFor, dataReady, progMap, cfgNoOld]);
   function launchSrs() {
     if (!srs || !srs.items.length) return;
     const pick = srsCap ? srs.items.slice(0, srsCap) : srs.items;
@@ -3958,8 +3986,11 @@ function App() {
                   const hs = hubStats[mod.id] || {};
                   const wc = hs.wc || 0;
                   const mc = hs.mc || 0;
-                  const pct = hs.pct || 0;
-                  const answered = hs.answered || 0;
+                  // 「구판 빼고」를 켠 과목은 문항 수·푼 수에서 구판 지문을 뺀다 — 설정 화면의 수와 같게
+                  const noOldC = noOldOn(mod.id);
+                  const nShow = liveCount(mod, noOldC);
+                  const answered = Math.max(0, (hs.answered || 0) - (noOldC ? (hs.oldAns || 0) : 0));
+                  const pct = nShow ? Math.min(100, Math.round(answered / nShow * 100)) : 0;
                   const isSel = activeModule===mod.id;
                   return (
                     <div key={mod.id}
@@ -3984,7 +4015,7 @@ function App() {
                       <div className="module-stats">
                         {isActive ? (
                           <>
-                            <span className="module-stat gold">{mod.count}문제</span>
+                            <span className="module-stat gold">{nShow}문제</span>
                             {hs.due>0&&<span className="module-stat" style={{color:"var(--tx)",borderColor:"var(--gf)",fontWeight:700}}>복습 {hs.due}</span>}
                             {wc>0&&<span className="module-stat er">오답 {wc}</span>}
                             {mc>0&&<span className="module-stat" style={{color:"var(--purple)",borderColor:"rgba(188,140,255,.2)"}}>헷갈림 {mc}</span>}
@@ -3996,7 +4027,7 @@ function App() {
                       {isActive && (
                         <>
                           <div className="module-bar"><div className="module-bar-fill" style={{width:"100%",transform:`scaleX(${pct/100})`,background:mod.color}}/></div>
-                          <div className="module-prog-text">{answered}/{mod.count} 풀이 ({pct}%)</div>
+                          <div className="module-prog-text">{answered}/{nShow} 풀이 ({pct}%)</div>
                         </>
                       )}
                     </div>
@@ -4297,6 +4328,9 @@ function App() {
                   if (!base || !base.mc5) return null;
                   const pair = MODULE_REGISTRY.find(m => m.id === base.mc5);
                   const cur = activeModule === base.mc5 ? "mc" : "ox";
+                  // OX 수는 「구판 빼고」를 따라 센다(지금 OX 를 보고 있으면 화면 상태, 5지면 기기에 기억한 값)
+                  const oxNoOld = activeModule === base.id ? cfgNoOld : noOldOn(base.id);
+                  const oxN = liveCount(base, oxNoOld);
                   const go = m => {
                     if (m === cur) return;
                     const to = m === "mc" ? base.mc5 : base.id;
@@ -4308,7 +4342,7 @@ function App() {
                     <div className="card">
                       <div className="card-title">🔀 푸는 방식</div>
                       <div className="pill-row seg" style={{"--n":2}}>
-                        {[["ox","OX", base.count],["mc","5지선다", pair.count]].map(([m,lb,n])=>(
+                        {[["ox","OX", oxN],["mc","5지선다", liveCount(pair, false)]].map(([m,lb,n])=>(
                           <button key={m} className={`pill ${cur===m?"act":""}`} onClick={()=>go(m)}>
                             {lb} <span className="cnt-badge">{n}</span>
                           </button>
