@@ -1753,7 +1753,8 @@ function App() {
         const weak = new Set([...allWrong, ...allMarked]);
         for (const r of ROUNDS) (S[`chmark_${r}`] || []).forEach(k => { const i = String(k).lastIndexOf('|'); if (i > 0) weak.add(String(k).slice(0, i)); });
         const dl = (await gr(K_DAYS(userId, mod.id), null)) || S.days || {};
-        due = srsPlan(dl, weak, dayKey()).due.length;
+        const xs = new Set([...(((S.sum || {}).x) || []), ...((((() => { try { return JSON.parse(localStorage.getItem('mcq_sum_' + userId) || '{}') || {}; } catch { return {}; } })())[mod.id] || {}).x || [])].map(String));   // 자료에 없는 기록 id 는 빼고 센다(과목 화면과 같게)
+        due = srsPlan(dl, weak, dayKey()).due.filter(id => !xs.has(String(id))).length;
       } catch {}
       return [mod.id, { due, wc: allWrong.size, mc: allMarked.size, answered,
                         pct: total ? Math.round(answered/total*100) : 0 }];
@@ -2443,6 +2444,18 @@ function App() {
     const all = m && m.getData ? (m.getData() || []) : [];
     if (!all.length) return;
     const fin = typeof isFinMod === 'function' && isFinMod(activeModule);
+
+    // 자료에 없는 기록 id(지문이 바뀌거나 빠진 것) — 허브 대시보드·첫 화면이 오늘의 복습을 셀 때 뺀다(2026-12-23).
+    // 과목 화면의 오늘의 복습은 자료에 있는 문항만 내므로, 이것을 빼야 허브 수와 같아진다. 기말대비는 두 방식 id 가 섞여 쓰지 않는다
+    const ids0 = new Set(all.map(q => String(q.id))), xs = new Set();
+    const seeX = v => { const s = String(v); if (!ids0.has(s)) xs.add(s); };
+    if (!fin) {
+      for (const r of ROUNDS) {
+        (wrongMap[r] || []).forEach(seeX); (markedMap[r] || []).forEach(seeX);
+        (chMarkMap[r] || []).forEach(k => { const i = String(k).lastIndexOf('|'); if (i > 0) seeX(String(k).slice(0, i)); });
+      }
+      for (const d of Object.values(dayLog || {})) { ((d && d.a) || []).forEach(seeX); ((d && d.w) || []).forEach(seeX); }
+    }
     const tl = {}; (m.topics || []).forEach(t => { if (t && t.key != null) tl[t.key] = t.label || t.key; });
     const idx = new Map(all.map(q => [String(q.id), q]));
     const R = {}, T = {};
@@ -2455,7 +2468,7 @@ function App() {
       if (a || c || w) R[r] = [a, c, w];
     }
     const sum = { label: (m.label || m.id) + (m.parent ? ' 5지선다' : fin ? (FIN_MODE === 'mc' ? ' 5지선다' : ' OX') : ''),
-      page: (location.pathname.split('/').pop() || '').replace(/^index\.html$/, ''), n: all.length, r: R,
+      page: (location.pathname.split('/').pop() || '').replace(/^index\.html$/, ''), n: all.length, r: R, x: [...xs].slice(0, 2000),
       t: activeModule === "회차모아" ? [] : Object.values(T).filter(t => t[0] && (t[2] || t[3])) };
     const body = JSON.stringify(sum);
     if (sumSent.current[activeModule] === body) return;
@@ -2464,7 +2477,7 @@ function App() {
     const key = fin ? activeModule + '|' + FIN_MODE : activeModule;
     try { const k = 'mcq_sum_' + uid, o = JSON.parse(localStorage.getItem(k) || '{}') || {}; o[key] = sum; localStorage.setItem(k, JSON.stringify(o)); } catch {}
     if (!fin) { try { fb.update(`users/${toSafeId(uid)}/stats/${activeModule}`, { sum }); } catch {} }
-  }, [uid, activeModule, screen, inQuiz, sumFor, dataReady, progMap]);
+  }, [uid, activeModule, screen, inQuiz, sumFor, dataReady, progMap, wrongMap, markedMap, chMarkMap, dayLog]);
   function launchSrs() {
     if (!srs || !srs.items.length) return;
     const pick = srsCap ? srs.items.slice(0, srsCap) : srs.items;
