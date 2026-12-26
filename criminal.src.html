@@ -1665,12 +1665,12 @@ function App() {
       cm[r]  = new Set(S[`chmark_${r}`]   || await gr(K_CHMARK(uid,mid,r), []));
     }
 
-    setWrongMap(wm); setMarkedMap(mm); setProgMap(pm); setSumFor(mid);
+    setWrongMap(wm); setMarkedMap(mm); setProgMap(pm);
     setAwWrongMap(awm); setAwMarkMap(amm); setChMarkMap(cm);
     // 날짜 기록(모아 보기·PDF)
     { const dl = S.days || await gr(K_DAYS(uid,mid), {}) || {}; const dm = {};
       for (const [d, v] of Object.entries(dl)) dm[d] = { a: new Set((v && v.a) || []), w: new Set((v && v.w) || []) };
-      setDayLog(dm); }
+      setDayLog(dm); setSumFor(mid); }   // 날짜 기록까지 이 과목 것이 된 뒤에
 
     // 아카이브 회독
     const fbAR = await fb.get(fbPath.archRound(sid,mid));
@@ -2274,10 +2274,12 @@ function App() {
   }, [activeModule, screen, inQuiz, dayLog, wrongMap, markedMap, chMarkMap, dataReady]);
   // 첫 화면 「오늘의 복습」 수는 자료 없이 기록 id 로만 센다 — 자료에 없는 id 까지 들어갈 수 있다. 과목을 열어 실제로 풀 묶음을 센 뒤 그 수로 맞춘다(2026-12-22)
   useEffect(() => {
-    if (!srs) return;
+    // 앞 과목 기록이 아직 남아 있거나 자료를 덜 받은 때 세면 0 으로 덮어쓴다 — 이 과목 기록과 자료가 다 온 뒤에만(2026-12-27)
+    const m = MODULE_REGISTRY.find(x => x.id === activeModule);
+    if (!srs || sumFor !== activeModule || !m || !m.getData || !(m.getData() || []).length) return;
     const n = srs.items.length;
     setHubStats(h => h[activeModule] && h[activeModule].due !== n ? { ...h, [activeModule]: { ...h[activeModule], due: n } } : h);
-  }, [srs, activeModule]);
+  }, [srs, activeModule, sumFor]);
   // ── 허브 대시보드에 보낼 요약 ── 과목을 열 때마다 회독별 푼 수·맞힌 수와 단원별 푼 수·맞힌 수를 적어 둔다.
   //    단원을 가르려면 문항 데이터가 있어야 하는데 그것은 이 화면에만 있다. 허브는 이 요약만 읽는다.
   //    기기(mcq_sum_<아이디>)와 서버(stats/<과목>/sum)에 같이 둔다 — 진도·오답 기록은 건드리지 않는다.
