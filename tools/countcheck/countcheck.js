@@ -15,7 +15,7 @@
  */
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
-const FILES = ['index.src.html', 'index.html', 'criminal.html', 'public-law.html'];
+const FILES = ['index.src.html', 'index.html', 'criminal.src.html', 'criminal.html', 'public-law.src.html', 'public-law.html'];
 const errs = [];
 const err = (f, m) => errs.push(`${f}: ${m}`);
 
@@ -112,6 +112,7 @@ for (const f of FILES) {
     [/[{,]\s*(?:mod|base|pair|card)\.count\s*[},|]/g, '등록 수(.count)를 화면에 그대로 찍음 — liveCount(모듈, 구판빼고) 로 센다'],
     [/\[\s*"ox"\s*,\s*"OX"\s*,\s*base\.count\s*\]/g, '「푸는 방식」 OX 수에 등록 수(base.count)를 씀 — liveCount 로 센다'],
     [/const\s+(wCnt|mCnt|awCnt|amCnt)\s*=\s*r\s*=>\s*\(.*?\)\.size\s*;/g, '오답·헷갈림 수를 기록 집합 크기(.size)로 셈 — 지금 풀 수 있는 문항과 겹친 수로 센다'],
+    [/const\s+(wmCnt|awTotal)\s*=\s*r\s*=>\s*\{[^}]*?(?:\{[^}]*\}[^}]*?)*?\.size\s*;/g, '오답·헷갈림을 합친 수(wmCnt·awTotal)를 기록 집합 크기(.size)로 셈 — 지금 풀 수 있는 문항과 겹친 수로 센다'],
     [/cfgMode\s*===\s*"rnd100"\s*\?\s*100\s*:/g, '무작위 100 의 문제 수를 100 으로 못박음 — 문항이 100보다 적으면 실제 수와 다르다'],
   ];
   for (const [re, msg] of bad) for (const m of src.matchAll(re)) err(f, `${src.slice(0, m.index).split('\n').length}행: ${msg}`);
