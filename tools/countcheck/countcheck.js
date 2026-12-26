@@ -15,7 +15,7 @@
  */
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..', '..');
-const FILES = ['index.src.html', 'index.html', 'criminal.html', 'public-law.html'];
+const FILES = ['index.src.html', 'index.html', 'criminal.src.html', 'criminal.html', 'public-law.src.html', 'public-law.html'];
 const errs = [];
 const err = (f, m) => errs.push(`${f}: ${m}`);
 
