@@ -1563,6 +1563,18 @@ function lawrevOf(mid, id) {
     }
     return null;
 }
+// 시행 예정 — 공포됐지만 표의 기준일(meta.asof) 뒤에 시행되는 개정. 시행일이 지나면 표를 다시 만들 때까지 「시행 예정」이 아니라 「시행됨」으로 적는다
+function lawupOf(mid, id) {
+    if (!LAWREV || !LAWREV.up)
+        return null;
+    for (const f of (LAWREV_FILES[mid] || [mid])) {
+        const o = LAWREV.up[f];
+        if (o && o[id])
+            return o[id];
+    }
+    return null;
+}
+const lawToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const lawDate = d => String(d).split('-').map(Number).join('. ') + '.';
 // 출제 달의 말일(변NN = 2011+NN년 1월, 모YY-K = 20YY년 6·8·10월) — 법제처 조회(/lawgo.js)에서 그날 조문과 지금 조문을 견줄 때 쓴다
 function lawrevSince(id) {
@@ -3664,9 +3676,10 @@ function App() {
                                 (() => {
                                     // 개정 확인 · 판례 변경 — 채점한 뒤에만 보인다
                                     const lv = lawrevOn ? lawrevOf(cur.brMod || activeModule, String(cur.id)) : null;
+                                    const uv = lawrevOn ? lawupOf(cur.brMod || activeModule, String(cur.id)) : null;
                                     const pc = /〔판례 변경/.test(String(cur.explanation || ''));
                                     const od = !pc && /출제\s?당시/.test(String(cur.explanation || '')); // 책 해설이 스스로 「출제 당시에는 …」이라고 적은 문항
-                                    if (!lv && !pc && !od)
+                                    if (!lv && !uv && !pc && !od)
                                         return null;
                                     return (React.createElement("div", { className: "lawrev" },
                                         pc && React.createElement("div", { className: "lawrev-h" },
@@ -3705,7 +3718,42 @@ function App() {
                                                         React.createElement("span", { className: "lawrev-t" }, "\uBC95\uC81C\uCC98\uC5D0\uC11C \uCD9C\uC81C \uB2F9\uC2DC \uC870\uBB38\uACFC \uC9C0\uAE08 \uC870\uBB38 \uBE44\uAD50"),
                                                         React.createElement("span", { className: "lawrev-a" }, "\u203A"))));
                                             }),
-                                            React.createElement("div", { className: "lawrev-n" }, "\uCD9C\uC81C \uB4A4\uC5D0 \uC870\uBB38\uC774 \uBC14\uB00C\uC5C8\uB2E4\uB294 \uC0AC\uC2E4\uB9CC \uC54C\uB9BD\uB2C8\uB2E4. \uC815\uB2F5\uC774 \uB2EC\uB77C\uC84C\uB294\uC9C0\uB294 \uC870\uBB38\uC744 \uBCF4\uACE0 \uD310\uB2E8\uD558\uC138\uC694. \uD45C\uC2DC\uAC00 \uC5C6\uB2E4\uACE0 \uD574\uC11C \uAC1C\uC815\uC774 \uC5C6\uC5C8\uB2E4\uB294 \uB73B\uC740 \uC544\uB2D9\uB2C8\uB2E4."))));
+                                            React.createElement("div", { className: "lawrev-n" }, "\uCD9C\uC81C \uB4A4\uC5D0 \uC870\uBB38\uC774 \uBC14\uB00C\uC5C8\uB2E4\uB294 \uC0AC\uC2E4\uB9CC \uC54C\uB9BD\uB2C8\uB2E4. \uC815\uB2F5\uC774 \uB2EC\uB77C\uC84C\uB294\uC9C0\uB294 \uC870\uBB38\uC744 \uBCF4\uACE0 \uD310\uB2E8\uD558\uC138\uC694. \uD45C\uC2DC\uAC00 \uC5C6\uB2E4\uACE0 \uD574\uC11C \uAC1C\uC815\uC774 \uC5C6\uC5C8\uB2E4\uB294 \uB73B\uC740 \uC544\uB2D9\uB2C8\uB2E4.")),
+                                        uv && React.createElement(React.Fragment, null,
+                                            React.createElement("div", { className: "lawrev-h", style: lv ? { marginTop: 10 } : null },
+                                                React.createElement("b", null, "\u3014\uC2DC\uD589 \uC608\uC815\u3015"),
+                                                " \uD574\uC124\uC774 \uB4E0 \uC544\uB798 \uC870\uBB38\uC740 \uC774\uBBF8 \uACF5\uD3EC\uB41C \uAC1C\uC815\uC73C\uB85C \uACE7 \uBC14\uB01D\uB2C8\uB2E4. \uC2DC\uD589\uC77C \uC804\uAE4C\uC9C0\uB294 \uC9C0\uAE08 \uC870\uBB38\uC774 \uADF8\uB300\uB85C \uC801\uC6A9\uB429\uB2C8\uB2E4."),
+                                            uv.slice(1).map(h => {
+                                                const [law, art] = h[0].split('|'), A = (LAWREV.uarts || {})[h[0]] || {}, open = lawOpen === 'u:' + h[0];
+                                                const ds = h.slice(1), past = ds.length && ds.every(d => d <= lawToday());
+                                                return (React.createElement("div", { key: 'u:' + h[0], className: "lawrev-i" },
+                                                    React.createElement("button", { className: "lawrev-b", onClick: () => setLawOpen(open ? null : 'u:' + h[0]) },
+                                                        React.createElement("span", { className: "lawrev-t" },
+                                                            law,
+                                                            " ",
+                                                            A.t || `제${art}조`),
+                                                        React.createElement("span", { className: "lawrev-d" },
+                                                            ds.map(lawDate).join(', '),
+                                                            " ",
+                                                            past ? '시행됨' : '시행 예정'),
+                                                        React.createElement("span", { className: "lawrev-a" }, open ? '▴' : '▾')),
+                                                    open && React.createElement("div", { className: "lawrev-x" },
+                                                        React.createElement("div", { className: "lawrev-src" },
+                                                            "\uACF5\uD3EC\uB41C \uAC1C\uC815\uC774 \uC2DC\uD589\uB41C \uB4A4\uC758 \uC870\uBB38\uC785\uB2C8\uB2E4(\uBC95\uC81C\uCC98 \uAD6D\uAC00\uBC95\uB839\uC815\uBCF4, ",
+                                                            lawDate((LAWREV.meta || {}).made || ''),
+                                                            " \uC870\uD68C)."),
+                                                        A.x || '조문을 불러오지 못했습니다.'),
+                                                    open && window.LawGo && React.createElement("button", { className: "lawrev-b", style: { marginTop: 4 }, onClick: () => {
+                                                            const m = /^(\d+)(?:의(\d+))?/.exec(art) || [];
+                                                            window.LawGo.article({ law, no: m[1], branch: m[2] || '' });
+                                                        } },
+                                                        React.createElement("span", { className: "lawrev-t" }, "\uBC95\uC81C\uCC98\uC5D0\uC11C \uC9C0\uAE08 \uC2DC\uD589 \uC911\uC778 \uC870\uBB38 \uBCF4\uAE30"),
+                                                        React.createElement("span", { className: "lawrev-a" }, "\u203A"))));
+                                            }),
+                                            React.createElement("div", { className: "lawrev-n" },
+                                                "\uC2DC\uD589 \uC608\uC815 \uAC1C\uC815\uC740 ",
+                                                lawDate((LAWREV.meta || {}).asof || (LAWREV.meta || {}).made || ''),
+                                                " \uAE30\uC900\uC73C\uB85C \uACF5\uD3EC\uB41C \uAC83\uB9CC \uC2E4\uB824 \uC788\uC2B5\uB2C8\uB2E4. \uC2DC\uD5D8\uC5D0 \uC801\uC6A9\uB418\uB294 \uBC95\uB839\uC740 \uC2DC\uD5D8 \uACF5\uACE0\uB97C \uD655\uC778\uD558\uC138\uC694."))));
                                 })(),
                                 showExp
                                     ? React.createElement(React.Fragment, null,

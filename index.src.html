@@ -2447,6 +2447,13 @@ function lawrevOf(mid, id) {
   for (const f of (LAWREV_FILES[mid] || [mid])) { const o = LAWREV.mods[f]; if (o && o[id]) return o[id]; }
   return null;
 }
+// 시행 예정 — 공포됐지만 표의 기준일(meta.asof) 뒤에 시행되는 개정. 시행일이 지나면 표를 다시 만들 때까지 「시행 예정」이 아니라 「시행됨」으로 적는다
+function lawupOf(mid, id) {
+  if (!LAWREV || !LAWREV.up) return null;
+  for (const f of (LAWREV_FILES[mid] || [mid])) { const o = LAWREV.up[f]; if (o && o[id]) return o[id]; }
+  return null;
+}
+const lawToday = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const lawDate = d => String(d).split('-').map(Number).join('. ') + '.';
 // 출제 달의 말일(변NN = 2011+NN년 1월, 모YY-K = 20YY년 6·8·10월) — 법제처 조회(/lawgo.js)에서 그날 조문과 지금 조문을 견줄 때 쓴다
 function lawrevSince(id) {
@@ -4605,9 +4612,10 @@ function App() {
                       {(() => {
                         // 개정 확인 · 판례 변경 — 채점한 뒤에만 보인다
                         const lv = lawrevOn ? lawrevOf(cur.brMod || activeModule, String(cur.id)) : null;
+                        const uv = lawrevOn ? lawupOf(cur.brMod || activeModule, String(cur.id)) : null;
                         const pc = /〔판례 변경/.test(String(cur.explanation || ''));
                         const od = !pc && /출제\s?당시/.test(String(cur.explanation || ''));   // 책 해설이 스스로 「출제 당시에는 …」이라고 적은 문항
-                        if (!lv && !pc && !od) return null;
+                        if (!lv && !uv && !pc && !od) return null;
                         return (
                           <div className="lawrev">
                             {pc && <div className="lawrev-h"><b>〔판례 변경〕</b> 출제 뒤 판례가 바뀐 지문이 들어 있습니다. 정답은 출제 당시 기준이고, 지금 판례로 본 결론은 해설의 해당 지문에 적혀 있습니다.</div>}
@@ -4636,6 +4644,31 @@ function App() {
                                 );
                               })}
                               <div className="lawrev-n">출제 뒤에 조문이 바뀌었다는 사실만 알립니다. 정답이 달라졌는지는 조문을 보고 판단하세요. 표시가 없다고 해서 개정이 없었다는 뜻은 아닙니다.</div>
+                            </>}
+                            {uv && <>
+                              <div className="lawrev-h" style={lv ? {marginTop:10} : null}><b>〔시행 예정〕</b> 해설이 든 아래 조문은 이미 공포된 개정으로 곧 바뀝니다. 시행일 전까지는 지금 조문이 그대로 적용됩니다.</div>
+                              {uv.slice(1).map(h => {
+                                const [law, art] = h[0].split('|'), A = (LAWREV.uarts || {})[h[0]] || {}, open = lawOpen === 'u:' + h[0];
+                                const ds = h.slice(1), past = ds.length && ds.every(d => d <= lawToday());
+                                return (
+                                  <div key={'u:' + h[0]} className="lawrev-i">
+                                    <button className="lawrev-b" onClick={()=>setLawOpen(open ? null : 'u:' + h[0])}>
+                                      <span className="lawrev-t">{law} {A.t || `제${art}조`}</span>
+                                      <span className="lawrev-d">{ds.map(lawDate).join(', ')} {past ? '시행됨' : '시행 예정'}</span>
+                                      <span className="lawrev-a">{open ? '▴' : '▾'}</span>
+                                    </button>
+                                    {open && <div className="lawrev-x">
+                                      <div className="lawrev-src">공포된 개정이 시행된 뒤의 조문입니다(법제처 국가법령정보, {lawDate((LAWREV.meta || {}).made || '')} 조회).</div>
+                                      {A.x || '조문을 불러오지 못했습니다.'}
+                                    </div>}
+                                    {open && window.LawGo && <button className="lawrev-b" style={{marginTop:4}} onClick={()=>{
+                                      const m = /^(\d+)(?:의(\d+))?/.exec(art) || [];
+                                      window.LawGo.article({ law, no: m[1], branch: m[2] || '' });
+                                    }}><span className="lawrev-t">법제처에서 지금 시행 중인 조문 보기</span><span className="lawrev-a">›</span></button>}
+                                  </div>
+                                );
+                              })}
+                              <div className="lawrev-n">시행 예정 개정은 {lawDate((LAWREV.meta || {}).asof || (LAWREV.meta || {}).made || '')} 기준으로 공포된 것만 실려 있습니다. 시험에 적용되는 법령은 시험 공고를 확인하세요.</div>
                             </>}
                           </div>
                         );

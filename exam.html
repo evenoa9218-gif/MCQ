@@ -306,8 +306,9 @@ fetch('data/lawrev.json').then(r => r.ok ? r.json() : null).then(d => { LAWREV =
 const lawDate = d => String(d).split('-').map(Number).join('. ') + '.';
 function lawNote(q) {
   const h = LAWREV && LAWREV.mods && LAWREV.mods[q.file] && LAWREV.mods[q.file][String(q.id)];
+  const u = LAWREV && LAWREV.up && LAWREV.up[q.file] && LAWREV.up[q.file][String(q.id)];
   const pc = /〔판례 변경/.test(q.e), od = !pc && !q.pre && !q.ol && /출제\s?당시/.test(q.e);
-  if (!h && !pc && !od && !q.pre && !q.ol) return '';
+  if (!h && !u && !pc && !od && !q.pre && !q.ol) return '';
   let s = '<div class="lawnote">';
   if (q.pre) s += '<div><b>〔개정 전 문항〕</b> 법이 바뀌어 지금 법으로는 정답이 하나로 정해지지 않는 문항입니다. 점수와 오답 기록에서 뺐습니다. 적힌 정답은 원래 정답이고, 왜 그런지는 해설 첫 줄에 있습니다.</div>';
   if (q.ol) s += '<div><b>〔종전 규정 채점〕</b> 개정법 부칙의 경과규정에 따라 지금도 종전 규정으로 정오를 가리는 문항입니다. 그 기준으로 채점했고, 근거는 해설 첫 줄에 있습니다.</div>';
@@ -315,6 +316,8 @@ function lawNote(q) {
   if (od) s += '<div><b>〔출제 당시 기준〕</b> 해설에 출제 당시와 지금의 결론이 다르다는 설명이 있습니다.</div>';
   if (h) s += '<div><b>〔개정 확인〕</b> 출제 뒤 개정된 조문: ' + h.slice(1).map(x => { const p = x[0].split('|'), A = (LAWREV.arts || {})[x[0]] || {};
     return esc(p[0] + ' ' + (A.t || '제' + p[1] + '조')) + ' (' + x.slice(1).map(lawDate).join(', ') + ')'; }).join(' · ') + '. 조문은 선택형 풀이 화면의 같은 문항에서 볼 수 있습니다.</div>';
+  if (u) s += '<div><b>〔시행 예정〕</b> 공포되어 곧 바뀌는 조문: ' + u.slice(1).map(x => { const p = x[0].split('|'), A = (LAWREV.uarts || {})[x[0]] || {};
+    return esc(p[0] + ' ' + (A.t || '제' + p[1] + '조')) + ' (' + x.slice(1).map(lawDate).join(', ') + ' 시행)'; }).join(' · ') + '. 바뀐 뒤의 조문은 선택형 풀이 화면의 같은 문항에서 볼 수 있습니다.</div>';
   return s + '</div>';
 }
 // 〔개정 전 문항〕 — 법이 바뀌어 지금 법으로는 정답이 하나로 정해지지 않는 문항. 풀고 해설은 보되 점수·오답 기록에는 넣지 않는다
